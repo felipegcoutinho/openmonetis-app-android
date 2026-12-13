@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="launch_background_light">#F6F4F1</color>
+    <color name="launch_background_dark">#1B1917</color>
+    <color name="ic_launcher_background">#FC941D</color>
+</resources>

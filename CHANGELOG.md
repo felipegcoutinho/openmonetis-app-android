@@ -1,0 +1,31 @@
+# Changelog
+
+Todas as mudanças notáveis do OpenMonetis Android serão documentadas neste arquivo.
+
+O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
+[Versionamento Semântico](https://semver.org/lang/pt-BR/).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-13
+
+Primeira versão completa do cliente Android nativo do OpenMonetis, conectada à sua instância
+self-hosted com captura automática de notificações bancárias, triagem ágil da Caixa de entrada,
+planejamento financeiro completo e operação resiliente offline.
+
+### Adicionado
+
+- Conexão e segurança: pareamento por QR Code ou login com e-mail e senha, armazenamento
+  criptografado de credenciais no Android Keystore e desbloqueio biométrico opcional.
+- Visão geral: saldo consolidado, projeção mensal, ações rápidas (incluindo criação direta de
+  anotações) e widgets interativos na tela inicial.
+- Lançamentos: lista mensal com busca, filtros avançados, edição, estorno, rateio entre pessoas,
+  anexos via câmera/galeria/Share Intent e liquidação em lote.
+- Carteira: contas e cartões em carrossel, contas ocultas com desfoque, ajuste de saldo,
+  rendimentos e acompanhamento e pagamento de faturas.
+- Caixa de entrada e Companion: captura em background de notificações bancárias com fila local
+  resiliente, conciliação rápida e confirmação com preenchimento inteligente.
+- Planejamento e organização: orçamentos, regra 50/30/20, metas, dívidas, pessoas, categorias,
+  etiquetas, estabelecimentos, anotações e anexos.
+- Ajustes: sincronização de perfil, preferências, regras de vencimento, segurança, integrações,
+  dados da conta e histórico de novidades do aplicativo.

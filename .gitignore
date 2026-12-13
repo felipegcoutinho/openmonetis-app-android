@@ -1,0 +1,50 @@
+# Gradle
+.gradle/
+build/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+local.properties
+.navigation/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Signing keys & secrets (NEVER commit)
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+keystore.properties
+signing.properties
+google-services.json
+.env
+.env.*
+
+# Local maintainer playbooks & skills
+/commits.md
+/deploy.md
+/cleanup.md
+/.agents/skills/openmonetis-commits/
+/.agents/skills/openmonetis-deploy/
+/.agents/skills/openmonetis-cleanup/
+/.claude/skills/openmonetis-commits
+/.claude/skills/openmonetis-deploy
+/.claude/skills/openmonetis-cleanup
+
+# Build outputs
+*.apk
+*.aab
+*.ap_
+*.dex
+/dist/
+
+# OS / Misc
+.DS_Store
+Thumbs.db
+*.log
