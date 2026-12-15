@@ -60,6 +60,7 @@ import com.openmonetis.core.designsystem.components.OpenMonetisStatusBanner
 import com.openmonetis.core.designsystem.components.OpenMonetisTextField
 import com.openmonetis.core.designsystem.theme.OpenMonetisRadii
 import com.openmonetis.core.designsystem.theme.OpenMonetisTheme
+import com.openmonetis.feature.auth.PAIRING_HINT
 
 @Composable
 fun ConnectInstanceScreen(
@@ -111,12 +112,46 @@ fun ConnectInstanceScreen(
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Conecte sua instância.",
+            text = "Conecte o app à sua instância.",
             style = MaterialTheme.typography.bodyLarge,
             color = colors.mutedForeground,
         )
 
-        Spacer(modifier = Modifier.height(36.dp))
+        Spacer(modifier = Modifier.height(32.dp))
+
+        // Pairing works for every account, including Google and passkey sign-ins, and already
+        // carries the server address, so it is the main path.
+        OpenMonetisPrimaryButton(
+            text = "Escanear QR Code",
+            onClick = viewModel::onOpenQrScannerClicked,
+            leadingIcon = Icons.Outlined.QrCodeScanner,
+            enabled = !uiState.isLoading,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = PAIRING_HINT,
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.mutedForeground,
+        )
+
+        Spacer(modifier = Modifier.height(28.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            HorizontalDivider(modifier = Modifier.weight(1f), color = colors.border)
+            Text(
+                text = "ou entre pelo endereço",
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.mutedForeground,
+            )
+            HorizontalDivider(modifier = Modifier.weight(1f), color = colors.border)
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
 
         OpenMonetisTextField(
             value = uiState.urlInput,
@@ -317,40 +352,13 @@ fun ConnectInstanceScreen(
             }
         }
 
-        Spacer(modifier = Modifier.weight(1f, fill = true))
-        Spacer(modifier = Modifier.height(28.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
-        OpenMonetisPrimaryButton(
+        OpenMonetisSecondaryButton(
             text = if (uiState.isLoading) "Conectando..." else "Continuar",
             onClick = viewModel::onConnectClicked,
             loading = uiState.isLoading,
             enabled = uiState.urlInput.isNotBlank(),
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        Spacer(modifier = Modifier.height(18.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            HorizontalDivider(modifier = Modifier.weight(1f), color = colors.border)
-            Text(
-                text = "ou",
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.mutedForeground,
-            )
-            HorizontalDivider(modifier = Modifier.weight(1f), color = colors.border)
-        }
-
-        Spacer(modifier = Modifier.height(18.dp))
-
-        OpenMonetisSecondaryButton(
-            text = "Escanear QR Code",
-            onClick = viewModel::onOpenQrScannerClicked,
-            leadingIcon = Icons.Outlined.QrCodeScanner,
-            enabled = !uiState.isLoading,
             modifier = Modifier.fillMaxWidth(),
         )
     }

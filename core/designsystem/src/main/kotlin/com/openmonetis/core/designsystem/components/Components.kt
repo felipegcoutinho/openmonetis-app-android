@@ -180,6 +180,7 @@ fun OpenMonetisSecondaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    loading: Boolean = false,
     leadingIcon: ImageVector? = null,
     contentColor: Color = OpenMonetisTheme.colors.foreground,
     borderColor: Color = OpenMonetisTheme.colors.border,
@@ -190,14 +191,18 @@ fun OpenMonetisSecondaryButton(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed && enabled && !reducedMotion) 0.96f else 1f,
+        targetValue = if (pressed && enabled && !loading && !reducedMotion) 0.96f else 1f,
         animationSpec = OpenMonetisMotion.snappySpring(),
         label = "secondaryButtonScale",
     )
 
     OutlinedButton(
-        onClick = onClick,
-        enabled = enabled,
+        onClick = {
+            if (!loading) {
+                onClick()
+            }
+        },
+        enabled = enabled && !loading,
         interactionSource = interactionSource,
         shape = RoundedCornerShape(OpenMonetisRadii.Control),
         border = BorderStroke(1.dp, if (enabled) borderColor else colors.border),
@@ -214,7 +219,14 @@ fun OpenMonetisSecondaryButton(
                 scaleY = scale
             },
     ) {
-        if (leadingIcon != null) {
+        if (loading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                strokeWidth = 2.2.dp,
+                color = colors.mutedForeground,
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+        } else if (leadingIcon != null) {
             Icon(
                 imageVector = leadingIcon,
                 contentDescription = null,

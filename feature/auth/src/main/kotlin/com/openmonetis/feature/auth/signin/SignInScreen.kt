@@ -68,6 +68,7 @@ import com.openmonetis.core.designsystem.components.OpenMonetisTextField
 import com.openmonetis.core.designsystem.theme.OpenMonetisRadii
 import com.openmonetis.core.designsystem.theme.OpenMonetisTheme
 import com.openmonetis.core.designsystem.theme.asTabularMono
+import com.openmonetis.feature.auth.PAIRING_HINT
 
 @Composable
 fun SignInScreen(
@@ -157,11 +158,7 @@ fun SignInScreen(
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = if (uiState.instanceConfig?.authCapabilities?.googleEnabled == true) {
-                "Use sua conta ou pareie pelo QR Code."
-            } else {
-                "Acesse sua conta OpenMonetis."
-            },
+            text = "Use o e-mail e a senha da sua conta OpenMonetis.",
             style = MaterialTheme.typography.bodyLarge,
             color = colors.mutedForeground,
         )
@@ -299,6 +296,13 @@ fun SignInScreen(
             leadingIcon = Icons.Outlined.QrCodeScanner,
             enabled = !uiState.isLoading,
             modifier = Modifier.fillMaxWidth(),
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = "Entra com Google ou passkey? Use o QR Code. $PAIRING_HINT",
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.mutedForeground,
         )
 
         Spacer(modifier = Modifier.height(12.dp))

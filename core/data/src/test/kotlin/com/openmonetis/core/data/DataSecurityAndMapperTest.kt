@@ -50,4 +50,32 @@ class DataSecurityAndMapperTest {
         )
         assertTrue(pairingExpired.contains("QR Code", ignoreCase = true))
     }
+
+    @Test
+    fun `sign-in errors say what to do next`() {
+        val wrongPassword = UserMessageMapper.mapSignInError(
+            AppError.Unauthorized(code = "INVALID_EMAIL_OR_PASSWORD", serverMessage = "Invalid email or password"),
+        )
+        assertTrue(wrongPassword.contains("incorretos"))
+        assertTrue(wrongPassword.contains("QR Code"))
+
+        val missingOrigin = UserMessageMapper.mapSignInError(
+            AppError.ApiFailure(statusCode = 403, code = "MISSING_OR_NULL_ORIGIN", serverMessage = "Missing or null Origin"),
+        )
+        assertTrue(missingOrigin.contains("QR Code"))
+        assertFalse(missingOrigin.contains("Origin"))
+
+        val unverified = UserMessageMapper.mapSignInError(
+            AppError.ApiFailure(statusCode = 403, code = "EMAIL_NOT_VERIFIED"),
+        )
+        assertTrue(unverified.contains("Confirme seu e-mail"))
+
+        val missingBearer = UserMessageMapper.mapSignInError(
+            AppError.ApiFailure(statusCode = 200, code = "missing_signed_bearer_token"),
+        )
+        assertTrue(missingBearer.contains("QR Code"))
+
+        val offline = UserMessageMapper.mapSignInError(AppError.NetworkUnavailable)
+        assertTrue(offline == UserMessageMapper.mapAppError(AppError.NetworkUnavailable))
+    }
 }

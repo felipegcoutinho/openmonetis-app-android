@@ -103,7 +103,7 @@ class SignInViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = UserMessageMapper.mapAppError(result.error),
+                            errorMessage = UserMessageMapper.mapSignInError(result.error),
                         )
                     }
                 }

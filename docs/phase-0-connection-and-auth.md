@@ -75,7 +75,7 @@ Antes de pedir credenciais, o app valida a instância:
 #### Caminho B — Pareamento por QR Code (essencial para usuários de Google OAuth / Passkey!)
 Muitos usuários do OpenMonetis entram na web apenas com **Google OAuth** ou **Passkey** (sem senha cadastrada). O pareamento por QR resolve isso sem exigir configuração complexa de OAuth/AssetLinks em self-hosted:
 
-1. No cliente Web (sessão autenticada, em *Ajustes → Integrações / Aplicativo Android*), o usuário clica em **"Conectar celular"** e informa um nome para o aparelho (ex.: *"Pixel 8"*).
+1. No cliente Web (sessão autenticada, em *Ajustes → Integrações → Aplicativo Android*), o usuário clica em **"Parear celular"** e informa um nome para o aparelho (ex.: *"Pixel 8"*).
 2. A API gera um **código de pareamento efêmero e de uso único**:
    - Alta entropia (256 bits), validade curta (**3 a 5 minutos**), salvo no banco apenas como digest HMAC-SHA-256 (mesmo padrão seguro de `device-tokens`).
    - O web renderiza localmente um QR Code com payload versionado:

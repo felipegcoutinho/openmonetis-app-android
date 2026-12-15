@@ -27,6 +27,30 @@ object UserMessageMapper {
             "Endereço da instância inválido no QR Code."
     }
 
+    /**
+     * Sign-in failures name what to do next. Pairing by QR Code works for every account and does
+     * not depend on the instance accepting password sign-in from native clients, so it is the
+     * fallback each message points to.
+     */
+    fun mapSignInError(error: AppError): String {
+        val code = when (error) {
+            is AppError.Unauthorized -> error.code
+            is AppError.ApiFailure -> error.code
+            else -> null
+        }?.uppercase()
+        return when {
+            code == "EMAIL_NOT_VERIFIED" ->
+                "Confirme seu e-mail pelo link que você recebeu e tente entrar de novo."
+            error is AppError.Unauthorized && error.code?.lowercase() != "session_expired" ->
+                "E-mail ou senha incorretos. Se você entra com Google ou passkey, use o QR Code."
+            code == "MISSING_SIGNED_BEARER_TOKEN" ->
+                "Esta instância ainda não permite entrar com senha pelo app. Entre pelo QR Code ou atualize o servidor."
+            error is AppError.ApiFailure && error.statusCode == 403 ->
+                "Esta instância não aceitou o login com senha pelo app. Entre pelo QR Code."
+            else -> mapAppError(error)
+        }
+    }
+
     fun mapAppError(error: AppError): String = when (error) {
         AppError.NetworkUnavailable ->
             "Não foi possível conectar ao servidor. Verifique sua conexão e o endereço informado."

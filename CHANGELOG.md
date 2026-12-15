@@ -7,6 +7,13 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Unreleased]
 
+### Alterado
+
+- Conexão: o pareamento por QR Code passa a ser a ação principal da primeira tela, com o caminho no
+  OpenMonetis web para gerar o código; a conexão pelo endereço fica como alternativa.
+- Login: as mensagens de erro dizem o que fazer, como usar o QR Code em contas com Google ou
+  passkey ou quando a instância não aceita login com senha pelo app.
+
 ## [1.1.0] - 2026-12-15
 
 Conexão com instâncias protegidas pelo Cloudflare Access usando Service Token, nova opção de tema
