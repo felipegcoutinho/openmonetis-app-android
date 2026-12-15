@@ -7,6 +7,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-15
+
+Pareamento por QR Code em destaque na tela inicial com orientação de onde gerar o código no
+OpenMonetis web, além de mensagens de erro no login que indicam claramente o próximo passo.
+
 ### Alterado
 
 - Conexão: o pareamento por QR Code passa a ser a ação principal da primeira tela, com o caminho no

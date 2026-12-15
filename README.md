@@ -1,7 +1,7 @@
 # OpenMonetis Android
 
 <p>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.1.0-f97316" alt="Versão 1.1.0" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.2.0-f97316" alt="Versão 1.2.0" /></a>
   <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 8.0+" />
   <img src="https://img.shields.io/badge/Play%20Services-none-22c55e" alt="Sem Google Play Services" />
 </p>
