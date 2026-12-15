@@ -13,6 +13,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   do Zero Trust, configurável na conexão e em Ajustes.
 - Ajustes: opção Preto AMOLED, com fundo preto puro no modo escuro.
 
+### Alterado
+
+- Abertura do app: nova tela de abertura com a marca e transição suave para o conteúdo.
+
 ## [1.0.0] - 2026-12-13
 
 Primeira versão completa do cliente Android nativo do OpenMonetis, conectada à sua instância

@@ -1,14 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="288dp"
     android:height="288dp"
     android:viewportWidth="288"
     android:viewportHeight="288">
+
+    <!-- Subtle concentric outer halo inside the Android 12+ 160dp safe circle -->
+    <path
+        android:fillColor="#14FC941D"
+        android:pathData="M144,68a76,76 0,1 1,0 152a76,76 0,1 1,0 -152z" />
+
+    <!-- Primary circular emblem with OpenMonetis vertical brand gradient (132dp diameter) -->
+    <path android:pathData="M144,78a66,66 0,1 1,0 132a66,66 0,1 1,0 -132z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="144"
+                android:startY="78"
+                android:endX="144"
+                android:endY="210"
+                android:tileMode="clamp">
+                <item android:offset="0.00" android:color="#FFFC941D" />
+                <item android:offset="0.48" android:color="#FFFC941D" />
+                <item android:offset="0.80" android:color="#FFFBAB4F" />
+                <item android:offset="1.00" android:color="#FFFAC689" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Pure low-opacity edge outline for crisp depth in light mode -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeWidth="1.2"
+        android:strokeColor="#1A000000"
+        android:pathData="M144,78.6a65.4,65.4 0,1 1,0 130.8a65.4,65.4 0,1 1,0 -130.8z" />
+
+    <!-- Optically centered OpenMonetis star glyph (~65% of emblem diameter) -->
     <group
         android:scaleX="0.62"
         android:scaleY="0.62"
-        android:translateX="84.48"
-        android:translateY="84.48">
+        android:translateX="83.89"
+        android:translateY="84.40">
         <path
             android:fillColor="#3F2508"
             android:fillType="evenOdd"

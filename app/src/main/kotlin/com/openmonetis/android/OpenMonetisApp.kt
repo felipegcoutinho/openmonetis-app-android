@@ -5,9 +5,11 @@ import android.net.Uri
 import android.os.Build
 import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
@@ -17,12 +19,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
@@ -31,10 +33,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.openmonetis.android.navigation.AppRoute
 import com.openmonetis.android.work.DueDateReminderWorker
-import com.openmonetis.core.designsystem.components.OpenMonetisLogoMark
 import com.openmonetis.core.designsystem.theme.OpenMonetisMotion
 import com.openmonetis.core.designsystem.theme.OpenMonetisTheme
 import com.openmonetis.core.designsystem.theme.rememberPrefersReducedMotion
+import kotlinx.coroutines.delay
 import com.openmonetis.feature.auth.connect.ConnectInstanceScreen
 import com.openmonetis.feature.auth.connect.ConnectInstanceViewModel
 import com.openmonetis.feature.auth.lock.BiometricLockScreen
@@ -101,42 +103,48 @@ fun OpenMonetisApp(
             }
         }
 
-        if (!rootState.isReady) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(colors.background),
-                contentAlignment = Alignment.Center,
-            ) {
-                OpenMonetisLogoMark(size = 56.dp)
-            }
-            return@OpenMonetisTheme
-        }
-
-        val navController = rememberNavController()
         val reducedMotion = rememberPrefersReducedMotion()
+        var splashMinDurationElapsed by remember { mutableStateOf(reducedMotion) }
 
-        val startDestination: AppRoute = remember {
-            when {
-                rootState.snapshot.isAuthenticated -> AppRoute.ConnectionHome
-                rootState.snapshot.instanceConfig != null -> AppRoute.SignIn(sessionExpired = false)
-                else -> AppRoute.ConnectInstance
+        LaunchedEffect(reducedMotion) {
+            if (reducedMotion) {
+                splashMinDurationElapsed = true
+            } else {
+                delay(460L)
+                splashMinDurationElapsed = true
             }
         }
 
-        LaunchedEffect(pendingPairingDeepLink, rootState.snapshot.isAuthenticated) {
-            if (!pendingPairingDeepLink.isNullOrBlank() && !rootState.snapshot.isAuthenticated) {
-                navController.navigate(AppRoute.QrPairing(deepLinkUri = pendingPairingDeepLink)) {
-                    launchSingleTop = true
+        val showSplash = !rootState.isReady || !splashMinDurationElapsed
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.background),
+        ) {
+            if (rootState.isReady) {
+                val navController = rememberNavController()
+
+                val startDestination: AppRoute = remember {
+                    when {
+                        rootState.snapshot.isAuthenticated -> AppRoute.ConnectionHome
+                        rootState.snapshot.instanceConfig != null -> AppRoute.SignIn(sessionExpired = false)
+                        else -> AppRoute.ConnectInstance
+                    }
                 }
-                onDeepLinkConsumed()
-            }
-        }
 
-        Box(modifier = Modifier.fillMaxSize()) {
-            NavHost(
-                navController = navController,
-                startDestination = startDestination,
+                LaunchedEffect(pendingPairingDeepLink, rootState.snapshot.isAuthenticated) {
+                    if (!pendingPairingDeepLink.isNullOrBlank() && !rootState.snapshot.isAuthenticated) {
+                        navController.navigate(AppRoute.QrPairing(deepLinkUri = pendingPairingDeepLink)) {
+                            launchSingleTop = true
+                        }
+                        onDeepLinkConsumed()
+                    }
+                }
+
+                NavHost(
+                    navController = navController,
+                    startDestination = startDestination,
                 enterTransition = {
                     if (reducedMotion) {
                         fadeIn(tween(OpenMonetisMotion.DurationFastMs))
@@ -354,21 +362,37 @@ fun OpenMonetisApp(
                 }
             }
 
+                AnimatedVisibility(
+                    visible = rootState.isBiometricLocked,
+                    enter = fadeIn(tween(OpenMonetisMotion.DurationFastMs)),
+                    exit = fadeOut(tween(OpenMonetisMotion.DurationFastMs)),
+                ) {
+                    BiometricLockScreen(
+                        onUnlocked = rootViewModel::onBiometricUnlocked,
+                        onSignOutRequested = {
+                            rootViewModel.onSignOutFromLock()
+                            navController.navigate(AppRoute.SignIn(sessionExpired = false)) {
+                                popUpTo(0) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        },
+                    )
+                }
+            }
+
             AnimatedVisibility(
-                visible = rootState.isBiometricLocked,
-                enter = fadeIn(tween(OpenMonetisMotion.DurationFastMs)),
-                exit = fadeOut(tween(OpenMonetisMotion.DurationFastMs)),
+                visible = showSplash,
+                exit = if (reducedMotion) {
+                    fadeOut(tween(OpenMonetisMotion.DurationFastMs))
+                } else {
+                    fadeOut(tween(durationMillis = 220, easing = FastOutSlowInEasing)) +
+                        scaleOut(
+                            animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+                            targetScale = 1.03f,
+                        )
+                },
             ) {
-                BiometricLockScreen(
-                    onUnlocked = rootViewModel::onBiometricUnlocked,
-                    onSignOutRequested = {
-                        rootViewModel.onSignOutFromLock()
-                        navController.navigate(AppRoute.SignIn(sessionExpired = false)) {
-                            popUpTo(0) { inclusive = true }
-                            launchSingleTop = true
-                        }
-                    },
-                )
+                OpenMonetisSplashScreen()
             }
         }
     }
