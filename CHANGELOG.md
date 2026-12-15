@@ -7,6 +7,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15
+
+Conexão com instâncias protegidas pelo Cloudflare Access usando Service Token, nova opção de tema
+Preto AMOLED e uma tela de abertura redesenhada com transição suave para o conteúdo.
+
 ### Adicionado
 
 - Conexão e segurança: suporte opcional a Service Token do Cloudflare Access para instâncias atrás
