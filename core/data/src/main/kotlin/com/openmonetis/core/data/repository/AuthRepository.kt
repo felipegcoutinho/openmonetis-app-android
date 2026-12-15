@@ -29,6 +29,7 @@ data class AppSessionSnapshot(
     val session: AuthSession? = null,
     val hasSessionToken: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val amoledBlack: Boolean = false,
     val lockSettings: AppLockSettings = AppLockSettings(),
     val cloudflareAccessConfigured: Boolean = false,
     val cloudflareAccessClientIdPreview: String? = null,
@@ -63,6 +64,7 @@ class AuthRepository(
             session = if (hasToken) stored.cachedSession else null,
             hasSessionToken = hasToken,
             themeMode = stored.themeMode,
+            amoledBlack = stored.amoledBlack,
             lockSettings = stored.lockSettings,
             cloudflareAccessConfigured = cfCredentials?.isComplete == true,
             cloudflareAccessClientIdPreview = cfCredentials?.takeIf { it.isComplete }?.let {
@@ -277,6 +279,10 @@ class AuthRepository(
 
     suspend fun setThemeMode(themeMode: ThemeMode) {
         preferencesStore.setThemeMode(themeMode)
+    }
+
+    suspend fun setAmoledBlack(enabled: Boolean) {
+        preferencesStore.setAmoledBlack(enabled)
     }
 
     suspend fun setAppLockSettings(settings: AppLockSettings) {

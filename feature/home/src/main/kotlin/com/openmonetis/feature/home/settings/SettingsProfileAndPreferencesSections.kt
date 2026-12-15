@@ -295,6 +295,7 @@ internal fun SettingsPreferencesSection(
     contentPadding: PaddingValues,
     onRetry: () -> Unit,
     onSetThemeMode: (ThemeMode) -> Unit,
+    onSetAmoledBlack: (Boolean) -> Unit,
     onSavePreferences: (UpdateUserPreferencesPayload) -> Unit,
     onResetPreferences: () -> Unit,
 ) {
@@ -366,6 +367,13 @@ internal fun SettingsPreferencesSection(
                     selected = uiState.sessionSnapshot.themeMode,
                     enabled = !uiState.isSavingPreferences,
                     onSelected = onSetThemeMode,
+                )
+                HorizontalDivider(color = colors.border)
+                SettingsSwitchRow(
+                    title = "Preto AMOLED",
+                    subtitle = "No modo escuro, usa fundo preto puro. Economiza bateria em telas OLED. Vale só neste aparelho.",
+                    checked = uiState.sessionSnapshot.amoledBlack,
+                    onCheckedChange = onSetAmoledBlack,
                 )
             }
         }

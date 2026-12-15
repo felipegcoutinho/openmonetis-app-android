@@ -74,7 +74,10 @@ fun OpenMonetisApp(
     val rootViewModel: AppRootViewModel = koinViewModel()
     val rootState by rootViewModel.uiState.collectAsStateWithLifecycle()
 
-    OpenMonetisTheme(themeMode = rootState.snapshot.themeMode) {
+    OpenMonetisTheme(
+        themeMode = rootState.snapshot.themeMode,
+        amoledBlack = rootState.snapshot.amoledBlack,
+    ) {
         val colors = OpenMonetisTheme.colors
         val view = LocalView.current
         if (!view.isInEditMode) {

@@ -136,6 +136,7 @@ fun SettingsScreen(
                             contentPadding = contentPadding,
                             onRetry = viewModel::loadPreferences,
                             onSetThemeMode = viewModel::setThemeMode,
+                            onSetAmoledBlack = viewModel::setAmoledBlack,
                             onSavePreferences = viewModel::savePreferences,
                             onResetPreferences = viewModel::resetPreferencesToDefaults,
                         )

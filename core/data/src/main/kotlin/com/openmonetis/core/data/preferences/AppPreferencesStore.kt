@@ -24,6 +24,7 @@ data class StoredAppState(
     val instanceConfig: InstanceConfig? = null,
     val cachedSession: AuthSession? = null,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val amoledBlack: Boolean = false,
     val lockSettings: AppLockSettings = AppLockSettings(),
 )
 
@@ -49,6 +50,7 @@ class AppPreferencesStore(context: Context) {
             instanceConfig = instanceConfig,
             cachedSession = cachedSession,
             themeMode = themeMode,
+            amoledBlack = prefs[KEY_AMOLED_BLACK] ?: false,
             lockSettings = AppLockSettings(enabled = lockEnabled, timeout = lockTimeout),
         )
     }
@@ -68,6 +70,12 @@ class AppPreferencesStore(context: Context) {
     suspend fun setThemeMode(themeMode: ThemeMode) {
         dataStore.edit { prefs ->
             prefs[KEY_THEME_MODE] = themeMode.name
+        }
+    }
+
+    suspend fun setAmoledBlack(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_AMOLED_BLACK] = enabled
         }
     }
 
@@ -96,6 +104,7 @@ class AppPreferencesStore(context: Context) {
         val KEY_INSTANCE_CONFIG = stringPreferencesKey("instance_config_json")
         val KEY_CACHED_SESSION = stringPreferencesKey("cached_session_json")
         val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
+        val KEY_AMOLED_BLACK = booleanPreferencesKey("amoled_black")
         val KEY_LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled")
         val KEY_LOCK_TIMEOUT = stringPreferencesKey("app_lock_timeout")
     }

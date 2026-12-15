@@ -12,6 +12,7 @@ import com.openmonetis.core.model.ThemeMode
 @Composable
 fun OpenMonetisTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
+    amoledBlack: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val darkTheme = when (themeMode) {
@@ -20,7 +21,11 @@ fun OpenMonetisTheme(
         ThemeMode.DARK -> true
     }
 
-    val colors = if (darkTheme) OpenMonetisDarkColors else OpenMonetisLightColors
+    val colors = when {
+        !darkTheme -> OpenMonetisLightColors
+        amoledBlack -> OpenMonetisAmoledColors
+        else -> OpenMonetisDarkColors
+    }
     val context = LocalContext.current
     val prefersReducedMotion = remember(context) { readSystemPrefersReducedMotion(context) }
 

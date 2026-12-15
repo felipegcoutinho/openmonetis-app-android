@@ -114,6 +114,20 @@ val OpenMonetisDarkColors = OpenMonetisColors(
     heroAtmosphereTint = Color(0xFF257DDF),
 )
 
+/**
+ * App-only AMOLED variant of `openmonetis-dark`: pure black canvas with slightly lifted
+ * surfaces so cards and sheets keep their hierarchy. Accent/semantic colors are unchanged.
+ */
+val OpenMonetisAmoledColors = OpenMonetisDarkColors.copy(
+    background = Color(0xFF000000),
+    card = Color(0xFF121110),
+    popover = Color(0xFF0C0B0A),
+    secondary = Color(0xFF242220),
+    muted = Color(0xFF1C1A18),
+    accent = Color(0xFF2A2018),
+    material = Color(0xCC000000),
+)
+
 internal fun OpenMonetisColors.toMaterialColorScheme(): ColorScheme = if (isDark) {
     darkColorScheme(
         primary = primary,
@@ -132,7 +146,7 @@ internal fun OpenMonetisColors.toMaterialColorScheme(): ColorScheme = if (isDark
         onSurface = cardForeground,
         surfaceVariant = muted,
         onSurfaceVariant = mutedForeground,
-        surfaceContainerLowest = Color(0xFF13110F),
+        surfaceContainerLowest = if (background == Color.Black) Color.Black else Color(0xFF13110F),
         surfaceContainerLow = popover,
         surfaceContainer = card,
         surfaceContainerHigh = muted,

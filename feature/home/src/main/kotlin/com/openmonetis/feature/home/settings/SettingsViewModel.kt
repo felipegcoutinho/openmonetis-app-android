@@ -323,6 +323,11 @@ class SettingsViewModel(
         }
     }
 
+    /** Local-only appearance preference; never synced with the API. */
+    fun setAmoledBlack(enabled: Boolean) {
+        viewModelScope.launch { authRepository.setAmoledBlack(enabled) }
+    }
+
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
             authRepository.setThemeMode(mode)

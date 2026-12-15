@@ -13,6 +13,7 @@ Na v0.1, o aplicativo adota exclusivamente o tema oficial **`openmonetis`** (cla
   - Cards claros sobre o canvas areia, delimitados por borda *hairline* real (`1.dp`) de baixa opacidade.
 - **Tema escuro (`openmonetis-dark`):**
   - Superfícies escuras aquecidas (baixo chroma no matiz quente), subindo em luminosidade conforme a elevação — nunca preto puro `#000000` chapado.
+  - **Exceção opcional — Preto AMOLED (`OpenMonetisAmoledColors`):** preferência local do aparelho (não sincronizada com `/preferences`) que usa canvas `#000000` mantendo superfícies levemente elevadas para preservar a hierarquia; cores de marca e semânticas não mudam.
   - **Atmosfera do Hero (`dashboardAtmosphereBackground`):** azul noturno (`heroAtmosphereTint` = `#257DDF`, equivalente ao `--palette-blue` do web) com gradiente vertical suave + brilho elíptico superior (`ellipse 72% 62% at 50% -20%`) e granulação reduzida, evitando tons amarronzados em baixa luminância.
 - **Semântica financeira fixa:**
   - Receitas em `success` (verde), despesas em `destructive` (vermelho), alertas em `warning`, informativos em `info`, simulações/quitação em `teal`, marca em `brand` / `brandStrong`.
