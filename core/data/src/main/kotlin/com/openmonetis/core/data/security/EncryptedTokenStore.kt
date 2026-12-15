@@ -3,6 +3,7 @@ package com.openmonetis.core.data.security
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Base64
+import com.openmonetis.core.model.CloudflareAccessCredentials
 import com.google.crypto.tink.Aead
 import com.google.crypto.tink.KeyTemplates
 import com.google.crypto.tink.RegistryConfiguration
@@ -21,12 +22,16 @@ interface TokenStore {
     suspend fun readCompanionDeviceToken(): String?
     suspend fun writeCompanionDeviceToken(token: String)
     suspend fun clearCompanionDeviceToken()
+    suspend fun readCloudflareAccessCredentials(): CloudflareAccessCredentials?
+    suspend fun writeCloudflareAccessCredentials(credentials: CloudflareAccessCredentials)
+    suspend fun clearCloudflareAccessCredentials()
     suspend fun clearAll()
 }
 
 /**
  * Hardware-backed AEAD storage using Android Keystore + Google Tink.
- * Separates the interactive session bearer token from the background Companion device token.
+ * Separates the interactive session bearer token, the background Companion device token,
+ * and optional Cloudflare Access Service Token credentials.
  */
 class TinkEncryptedTokenStore(
     context: Context,
@@ -39,6 +44,12 @@ class TinkEncryptedTokenStore(
 
     @Volatile
     private var cachedAead: Aead? = null
+
+    @Volatile
+    private var cloudflareCacheLoaded: Boolean = false
+
+    @Volatile
+    private var cachedCloudflareCredentials: CloudflareAccessCredentials? = null
 
     override suspend fun readSessionToken(): String? = readSecret(KEY_SESSION_TOKEN)
 
@@ -53,12 +64,66 @@ class TinkEncryptedTokenStore(
 
     override suspend fun clearCompanionDeviceToken() = removeSecret(KEY_COMPANION_DEVICE_TOKEN)
 
+    override suspend fun readCloudflareAccessCredentials(): CloudflareAccessCredentials? {
+        if (cloudflareCacheLoaded) {
+            return cachedCloudflareCredentials
+        }
+        val clientId = readSecret(KEY_CF_ACCESS_CLIENT_ID)?.trim().orEmpty()
+        val clientSecret = readSecret(KEY_CF_ACCESS_CLIENT_SECRET)?.trim().orEmpty()
+        val allowedHost = readSecret(KEY_CF_ACCESS_HOST)?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+        val resolved = if (clientId.isNotEmpty() && clientSecret.isNotEmpty()) {
+            CloudflareAccessCredentials(
+                clientId = clientId,
+                clientSecret = clientSecret,
+                allowedHost = allowedHost,
+            )
+        } else {
+            null
+        }
+        cachedCloudflareCredentials = resolved
+        cloudflareCacheLoaded = true
+        return resolved
+    }
+
+    override suspend fun writeCloudflareAccessCredentials(credentials: CloudflareAccessCredentials) {
+        val normalizedId = credentials.normalizedClientId
+        val normalizedSecret = credentials.normalizedClientSecret
+        if (normalizedId.isEmpty() || normalizedSecret.isEmpty()) {
+            clearCloudflareAccessCredentials()
+            return
+        }
+        val normalizedHost = credentials.normalizedHost
+        writeSecret(KEY_CF_ACCESS_CLIENT_ID, normalizedId)
+        writeSecret(KEY_CF_ACCESS_CLIENT_SECRET, normalizedSecret)
+        if (normalizedHost != null) {
+            writeSecret(KEY_CF_ACCESS_HOST, normalizedHost)
+        } else {
+            removeSecret(KEY_CF_ACCESS_HOST)
+        }
+        cachedCloudflareCredentials = CloudflareAccessCredentials(
+            clientId = normalizedId,
+            clientSecret = normalizedSecret,
+            allowedHost = normalizedHost,
+        )
+        cloudflareCacheLoaded = true
+    }
+
+    override suspend fun clearCloudflareAccessCredentials() {
+        removeSecret(KEY_CF_ACCESS_CLIENT_ID)
+        removeSecret(KEY_CF_ACCESS_CLIENT_SECRET)
+        removeSecret(KEY_CF_ACCESS_HOST)
+        cachedCloudflareCredentials = null
+        cloudflareCacheLoaded = true
+    }
+
     override suspend fun clearAll() {
         mutex.withLock {
             withContext(Dispatchers.IO) {
                 prefs.edit().clear().apply()
             }
         }
+        cachedCloudflareCredentials = null
+        cloudflareCacheLoaded = true
     }
 
     private suspend fun readSecret(key: String): String? = mutex.withLock {
@@ -134,5 +199,8 @@ class TinkEncryptedTokenStore(
 
         const val KEY_SESSION_TOKEN = "session_bearer_token"
         const val KEY_COMPANION_DEVICE_TOKEN = "companion_device_token"
+        const val KEY_CF_ACCESS_CLIENT_ID = "cloudflare_access_client_id"
+        const val KEY_CF_ACCESS_CLIENT_SECRET = "cloudflare_access_client_secret"
+        const val KEY_CF_ACCESS_HOST = "cloudflare_access_host"
     }
 }

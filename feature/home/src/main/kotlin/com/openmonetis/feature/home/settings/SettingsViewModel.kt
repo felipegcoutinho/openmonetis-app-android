@@ -1028,7 +1028,7 @@ class SettingsViewModel(
     fun validateSessionNow() {
         viewModelScope.launch {
             _uiState.update { it.copy(sessionValidationStatus = SessionValidationStatus.VALIDATING) }
-            when (authRepository.validateSession()) {
+            when (val outcome = authRepository.validateSession()) {
                 is SessionValidationOutcome.Valid -> {
                     _uiState.update {
                         it.copy(
@@ -1038,10 +1038,15 @@ class SettingsViewModel(
                     }
                 }
                 is SessionValidationOutcome.OfflineOrDegraded -> {
+                    val message = if (outcome.error is AppError.CloudflareAccessBlocked) {
+                        UserMessageMapper.mapAppError(outcome.error)
+                    } else {
+                        "Sem conexão no momento."
+                    }
                     _uiState.update {
                         it.copy(
                             sessionValidationStatus = SessionValidationStatus.OFFLINE_CACHED,
-                            feedbackMessage = "Sem conexão no momento.",
+                            feedbackMessage = message,
                         )
                     }
                 }
@@ -1078,6 +1083,33 @@ class SettingsViewModel(
 
     fun setDueRemindersDaysBefore(days: Int) {
         viewModelScope.launch { reminderPreferencesStore.setDaysBefore(days) }
+    }
+
+    fun saveCloudflareAccessCredentials(clientId: String, clientSecret: String) {
+        val trimmedId = clientId.trim()
+        val trimmedSecret = clientSecret.trim()
+        if (trimmedId.isEmpty() || trimmedSecret.isEmpty()) {
+            _uiState.update {
+                it.copy(feedbackMessage = "Informe tanto o Client ID quanto o Client Secret.")
+            }
+            return
+        }
+        viewModelScope.launch {
+            authRepository.saveCloudflareAccessCredentials(trimmedId, trimmedSecret)
+            _uiState.update {
+                it.copy(feedbackMessage = "Service Token do Cloudflare Access salvo.")
+            }
+            validateSessionNow()
+        }
+    }
+
+    fun clearCloudflareAccessCredentials() {
+        viewModelScope.launch {
+            authRepository.clearCloudflareAccessCredentials()
+            _uiState.update {
+                it.copy(feedbackMessage = "Service Token do Cloudflare Access removido.")
+            }
+        }
     }
 
     fun signOut() {

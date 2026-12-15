@@ -35,12 +35,46 @@ data class InstanceConfig(
     val serverVersion: String? = null,
     val authCapabilities: AuthCapabilities = AuthCapabilities(),
 ) {
+    val host: String
+        get() = runCatching { URI(baseUrl).host.orEmpty().lowercase() }.getOrDefault("")
+
     val displayHost: String
         get() = runCatching {
             val uri = URI(baseUrl)
             val portSuffix = if (uri.port != -1) ":${uri.port}" else ""
             "${uri.host.orEmpty()}$portSuffix"
         }.getOrDefault(baseUrl)
+}
+
+/**
+ * Optional Cloudflare Access Service Token credentials (CF-Access-Client-Id / CF-Access-Client-Secret)
+ * attached strictly to requests targeting [allowedHost] so self-hosted instances behind Cloudflare Zero Trust
+ * work without public Bypass rules.
+ */
+data class CloudflareAccessCredentials(
+    val clientId: String,
+    val clientSecret: String,
+    val allowedHost: String? = null,
+) {
+    val normalizedClientId: String
+        get() = clientId.trim()
+
+    val normalizedClientSecret: String
+        get() = clientSecret.trim()
+
+    val normalizedHost: String?
+        get() = allowedHost?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+
+    val isComplete: Boolean
+        get() = normalizedClientId.isNotEmpty() && normalizedClientSecret.isNotEmpty()
+
+    fun matchesHost(requestHost: String): Boolean {
+        val targetHost = normalizedHost ?: return false
+        return requestHost.trim().equals(targetHost, ignoreCase = true)
+    }
+
+    override fun toString(): String =
+        "CloudflareAccessCredentials(clientId=***, clientSecret=***, allowedHost=${normalizedHost ?: "none"})"
 }
 
 data class SemanticVersion(

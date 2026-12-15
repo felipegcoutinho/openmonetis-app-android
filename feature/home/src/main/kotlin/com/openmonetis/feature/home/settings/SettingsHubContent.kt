@@ -20,6 +20,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -45,14 +49,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.openmonetis.core.designsystem.components.BannerTone
 import com.openmonetis.core.designsystem.components.LucideIcons
 import com.openmonetis.core.designsystem.components.OpenMonetisBrandLogo
 import com.openmonetis.core.designsystem.components.OpenMonetisPersonAvatar
+import com.openmonetis.core.designsystem.components.OpenMonetisPrimaryButton
 import com.openmonetis.core.designsystem.components.OpenMonetisSecondaryButton
+import com.openmonetis.core.designsystem.components.OpenMonetisStatusBanner
 import com.openmonetis.core.designsystem.components.OpenMonetisSurfaceCard
+import com.openmonetis.core.designsystem.components.OpenMonetisTextField
 import com.openmonetis.core.designsystem.theme.OpenMonetisRadii
 import com.openmonetis.core.designsystem.theme.OpenMonetisTheme
 import com.openmonetis.core.model.AppChangelogParser
@@ -60,18 +72,22 @@ import com.openmonetis.core.model.AppChangelogRelease
 import com.openmonetis.core.model.AuthMethod
 import com.openmonetis.core.model.SessionValidationStatus
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SettingsHubContent(
     uiState: SettingsUiState,
     contentPadding: PaddingValues,
     onOpenSection: (SettingsSection) -> Unit,
     onValidateSession: () -> Unit,
+    onSaveCloudflareAccess: (clientId: String, clientSecret: String) -> Unit,
+    onClearCloudflareAccess: () -> Unit,
     onSignOut: () -> Unit,
 ) {
     val colors = OpenMonetisTheme.colors
     val context = LocalContext.current
     val appVersion = remember(context) { readAppVersionInfo(context).displayVersion }
     var showSignOutDialog by remember { mutableStateOf(false) }
+    var showCloudflareSheet by remember { mutableStateOf(false) }
 
     val user = uiState.sessionSnapshot.session?.user
     val instance = uiState.sessionSnapshot.instanceConfig
@@ -236,6 +252,22 @@ internal fun SettingsHubContent(
                     )
                     SettingsCardDivider()
                     SettingsHubRow(
+                        icon = LucideIcons.KeyRound,
+                        title = "Cloudflare Access",
+                        subtitle = if (uiState.sessionSnapshot.cloudflareAccessConfigured) {
+                            val preview = uiState.sessionSnapshot.cloudflareAccessClientIdPreview
+                            if (!preview.isNullOrBlank()) {
+                                "Service Token ativo · $preview"
+                            } else {
+                                "Service Token ativo"
+                            }
+                        } else {
+                            "Não configurado · opcional para Zero Trust"
+                        },
+                        onClick = { showCloudflareSheet = true },
+                    )
+                    SettingsCardDivider()
+                    SettingsHubRow(
                         icon = LucideIcons.Info,
                         title = "Versão do aplicativo",
                         subtitle = "v$appVersion · Ver novidades e changelog",
@@ -272,6 +304,116 @@ internal fun SettingsHubContent(
                 borderColor = colors.destructive.copy(alpha = 0.36f),
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+    }
+
+    if (showCloudflareSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        var cfClientId by remember { mutableStateOf("") }
+        var cfClientSecret by remember { mutableStateOf("") }
+        var secretVisible by remember { mutableStateOf(false) }
+
+        ModalBottomSheet(
+            onDismissRequest = { showCloudflareSheet = false },
+            sheetState = sheetState,
+            containerColor = colors.card,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Text(
+                    text = "Cloudflare Access",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.foreground,
+                )
+                Text(
+                    text = "Configure um Service Token do Cloudflare Zero Trust para enviar os headers CF-Access apenas para ${instance?.displayHost ?: "sua instância"}.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.mutedForeground,
+                )
+                if (uiState.sessionSnapshot.cloudflareAccessConfigured) {
+                    OpenMonetisStatusBanner(
+                        message = buildString {
+                            append("Service Token ativo neste aparelho")
+                            uiState.sessionSnapshot.cloudflareAccessClientIdPreview?.let {
+                                append(" ($it)")
+                            }
+                            append(". Preencha abaixo para rotacionar as credenciais.")
+                        },
+                        tone = BannerTone.SUCCESS,
+                    )
+                }
+                OpenMonetisTextField(
+                    value = cfClientId,
+                    onValueChange = { cfClientId = it },
+                    label = "Client ID",
+                    placeholder = "xxxxxxxxxxxxxxxx.access",
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Ascii,
+                        imeAction = ImeAction.Next,
+                        autoCorrectEnabled = false,
+                    ),
+                )
+                OpenMonetisTextField(
+                    value = cfClientSecret,
+                    onValueChange = { cfClientSecret = it },
+                    label = "Client Secret",
+                    placeholder = "Cole o Client Secret",
+                    visualTransformation = if (secretVisible) {
+                        VisualTransformation.None
+                    } else {
+                        PasswordVisualTransformation()
+                    },
+                    trailingIcon = {
+                        IconButton(onClick = { secretVisible = !secretVisible }) {
+                            Icon(
+                                imageVector = if (secretVisible) {
+                                    Icons.Outlined.VisibilityOff
+                                } else {
+                                    Icons.Outlined.Visibility
+                                },
+                                contentDescription = if (secretVisible) "Ocultar segredo" else "Mostrar segredo",
+                                tint = colors.mutedForeground,
+                            )
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done,
+                        autoCorrectEnabled = false,
+                    ),
+                )
+                OpenMonetisPrimaryButton(
+                    text = if (uiState.sessionSnapshot.cloudflareAccessConfigured) {
+                        "Atualizar Service Token"
+                    } else {
+                        "Salvar Service Token"
+                    },
+                    onClick = {
+                        onSaveCloudflareAccess(cfClientId, cfClientSecret)
+                        showCloudflareSheet = false
+                    },
+                    enabled = cfClientId.isNotBlank() && cfClientSecret.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (uiState.sessionSnapshot.cloudflareAccessConfigured) {
+                    OpenMonetisSecondaryButton(
+                        text = "Remover Service Token",
+                        onClick = {
+                            onClearCloudflareAccess()
+                            showCloudflareSheet = false
+                        },
+                        contentColor = colors.destructive,
+                        borderColor = colors.destructive.copy(alpha = 0.36f),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+            }
         }
     }
 

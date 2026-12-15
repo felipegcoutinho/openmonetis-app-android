@@ -186,6 +186,8 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
 
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.coil.network.ktor3)
+    implementation(libs.ktor.client.core)
     implementation(libs.koin.android)
     implementation(libs.koin.androidx.compose)
 

@@ -120,6 +120,8 @@ fun SettingsScreen(
                             contentPadding = contentPadding,
                             onOpenSection = viewModel::openSection,
                             onValidateSession = viewModel::validateSessionNow,
+                            onSaveCloudflareAccess = viewModel::saveCloudflareAccessCredentials,
+                            onClearCloudflareAccess = viewModel::clearCloudflareAccessCredentials,
                             onSignOut = viewModel::signOut,
                         )
                         SettingsSection.PROFILE -> SettingsProfileSection(

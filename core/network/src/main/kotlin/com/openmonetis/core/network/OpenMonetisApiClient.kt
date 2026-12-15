@@ -43,6 +43,9 @@ class OpenMonetisApiClient(
             return@executeSafely AppResult.Failure(mapHttpFailure(response))
         }
         val bodyText = response.bodyAsText()
+        if (isCloudflareAccessChallenge(response, bodyText)) {
+            return@executeSafely AppResult.Failure(AppError.CloudflareAccessBlocked)
+        }
         val dto = try {
             OpenMonetisJson.decodeFromString<ServerHealthDto>(bodyText)
         } catch (_: SerializationException) {
@@ -68,8 +71,12 @@ class OpenMonetisApiClient(
         if (!response.status.isSuccess()) {
             return@executeSafely AppResult.Failure(mapHttpFailure(response))
         }
+        val bodyText = response.bodyAsText()
+        if (isCloudflareAccessChallenge(response, bodyText)) {
+            return@executeSafely AppResult.Failure(AppError.CloudflareAccessBlocked)
+        }
         val envelope = OpenMonetisJson.decodeFromString<ApiSuccessEnvelope<AuthConfigDto>>(
-            response.bodyAsText(),
+            bodyText,
         )
         AppResult.Success(envelope.data.toDomain())
     }
@@ -88,6 +95,10 @@ class OpenMonetisApiClient(
         }
 
         // Better Auth bearer({ requireSignature: true }) emits the HMAC-signed token in set-auth-token.
+        val bodyText = response.bodyAsText()
+        if (isCloudflareAccessChallenge(response, bodyText)) {
+            return@executeSafely AppResult.Failure(AppError.CloudflareAccessBlocked)
+        }
         val signedBearer = response.headers[HEADER_SET_AUTH_TOKEN]?.trim()
         if (signedBearer.isNullOrEmpty() || !signedBearer.contains('.')) {
             return@executeSafely AppResult.Failure(
@@ -100,7 +111,7 @@ class OpenMonetisApiClient(
         }
 
         val body = runCatching {
-            OpenMonetisJson.decodeFromString<EmailSignInResponseDto>(response.bodyAsText())
+            OpenMonetisJson.decodeFromString<EmailSignInResponseDto>(bodyText)
         }.getOrNull()
 
         val user = body?.user?.toDomain() ?: run {
@@ -144,8 +155,12 @@ class OpenMonetisApiClient(
         if (!response.status.isSuccess()) {
             return@executeSafely AppResult.Failure(mapHttpFailure(response))
         }
+        val bodyText = response.bodyAsText()
+        if (isCloudflareAccessChallenge(response, bodyText)) {
+            return@executeSafely AppResult.Failure(AppError.CloudflareAccessBlocked)
+        }
         val envelope = OpenMonetisJson.decodeFromString<ApiSuccessEnvelope<ExchangePairingCodeResponseDto>>(
-            response.bodyAsText(),
+            bodyText,
         )
         val payload = envelope.data
         AppResult.Success(
@@ -171,6 +186,9 @@ class OpenMonetisApiClient(
             return@executeSafely AppResult.Failure(mapHttpFailure(response))
         }
         val rawBody = response.bodyAsText().trim()
+        if (isCloudflareAccessChallenge(response, rawBody)) {
+            return@executeSafely AppResult.Failure(AppError.CloudflareAccessBlocked)
+        }
         if (rawBody.isEmpty() || rawBody == "null") {
             return@executeSafely AppResult.Failure(
                 AppError.Unauthorized(code = "session_expired", serverMessage = "Session expired"),
@@ -211,12 +229,14 @@ class OpenMonetisApiClient(
             userAgent: String,
             enableSafeLogging: Boolean = false,
             logSink: ((String) -> Unit)? = null,
+            cloudflareAccessProvider: CloudflareAccessCredentialsProvider? = null,
             idempotencyKeyGenerator: IdempotencyKeyGenerator = IdempotencyKeyGenerator.Default,
         ): OpenMonetisApiClient = OpenMonetisApiClient(
             httpClient = OpenMonetisHttpClientFactory.create(
                 userAgent = userAgent,
                 enableSafeLogging = enableSafeLogging,
                 logSink = logSink,
+                cloudflareAccessProvider = cloudflareAccessProvider,
             ),
             idempotencyKeyGenerator = idempotencyKeyGenerator,
         )
@@ -255,6 +275,10 @@ class OpenMonetisApiClient(
             OpenMonetisJson.decodeFromString<ApiErrorEnvelope>(bodyText)
         }.getOrNull()
 
+        if (parsedError == null && isCloudflareAccessChallenge(response, bodyText)) {
+            return AppError.CloudflareAccessBlocked
+        }
+
         return when (status) {
             HttpStatusCode.Unauthorized.value -> AppError.Unauthorized(
                 code = parsedError?.code,
@@ -272,4 +296,42 @@ class OpenMonetisApiClient(
             )
         }
     }
+
+    internal fun isCloudflareAccessChallenge(
+        response: HttpResponse,
+        bodyText: String,
+    ): Boolean {
+        val finalHost = response.call.request.url.host.lowercase()
+        if (finalHost == CLOUDFLARE_ACCESS_DOMAIN || finalHost.endsWith(".$CLOUDFLARE_ACCESS_DOMAIN")) {
+            return true
+        }
+        val location = response.headers[HttpHeaders.Location].orEmpty()
+        if (location.contains(CLOUDFLARE_ACCESS_DOMAIN, ignoreCase = true)) {
+            return true
+        }
+        val contentType = response.headers[HttpHeaders.ContentType].orEmpty()
+        if (contentType.contains("application/json", ignoreCase = true)) {
+            return false
+        }
+        if (
+            bodyText.contains(CLOUDFLARE_ACCESS_DOMAIN, ignoreCase = true) ||
+            bodyText.contains("Cloudflare Access", ignoreCase = true) ||
+            bodyText.contains("cdn-cgi/access", ignoreCase = true)
+        ) {
+            return true
+        }
+        val hasCloudflareEdgeHeader = response.headers["cf-ray"] != null ||
+            response.headers["cf-mitigated"] != null
+        val isAccessDenialStatus = response.status == HttpStatusCode.Forbidden ||
+            response.status == HttpStatusCode.Unauthorized
+        return hasCloudflareEdgeHeader && isAccessDenialStatus &&
+            (
+                bodyText.contains("cf-access", ignoreCase = true) ||
+                    bodyText.contains("Access denied", ignoreCase = true) ||
+                    bodyText.contains("Forbidden", ignoreCase = true) ||
+                    bodyText.isBlank()
+                )
+    }
 }
+
+private const val CLOUDFLARE_ACCESS_DOMAIN = "cloudflareaccess.com"

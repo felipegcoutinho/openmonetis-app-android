@@ -47,6 +47,13 @@ Antes de pedir credenciais, o app valida a instância:
 3. **Descoberta de capacidades de auth:** `GET /api/v1/auth-config`
    - Informa capacidades públicas de autenticação da instância.
 
+### Instâncias atrás do Cloudflare Access (Zero Trust)
+
+- Opcionalmente, o usuário informa um **Service Token** (`Client ID` + `Client Secret`) na tela de conexão ou em *Ajustes → Cloudflare Access*.
+- As credenciais ficam criptografadas no Android Keystore (Tink), vinculadas ao host da instância, e os headers `CF-Access-Client-Id` / `CF-Access-Client-Secret` são enviados **somente** para esse host (API e imagens via Coil) — nunca para URLs de upload de anexos (S3/R2) ou redirecionamentos.
+- Os headers são omitidos dos logs de debug. Um bloqueio do Access (redirecionamento para `*.cloudflareaccess.com` ou página HTML de negação) vira o erro `CloudflareAccessBlocked`, com mensagem orientando a configurar o token.
+- O logout que preserva a URL da instância mantém o token; desconectar a instância o apaga.
+
 ---
 
 ## 4. Arquitetura de Autenticação Mobile

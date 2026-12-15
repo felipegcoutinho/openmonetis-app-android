@@ -9,6 +9,7 @@ import com.openmonetis.core.model.AppLockSettings
 import com.openmonetis.core.model.AppResult
 import com.openmonetis.core.model.AuthCapabilities
 import com.openmonetis.core.model.AuthSession
+import com.openmonetis.core.model.CloudflareAccessCredentials
 import com.openmonetis.core.model.InstanceConfig
 import com.openmonetis.core.model.PairingQrPayload
 import com.openmonetis.core.model.ServerUrlNormalizer
@@ -17,8 +18,10 @@ import com.openmonetis.core.model.UrlNormalizationResult
 import com.openmonetis.core.network.OpenMonetisApiClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
 data class AppSessionSnapshot(
@@ -27,6 +30,8 @@ data class AppSessionSnapshot(
     val hasSessionToken: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val lockSettings: AppLockSettings = AppLockSettings(),
+    val cloudflareAccessConfigured: Boolean = false,
+    val cloudflareAccessClientIdPreview: String? = null,
 ) {
     val isAuthenticated: Boolean
         get() = instanceConfig != null && session != null && hasSessionToken
@@ -45,23 +50,76 @@ class AuthRepository(
     private val database: OpenMonetisDatabase,
     private val appLockController: AppLockController,
 ) {
-    val sessionSnapshot: Flow<AppSessionSnapshot> = preferencesStore.state.map { stored ->
+    private val cloudflareConfigVersion = MutableStateFlow(0L)
+
+    val sessionSnapshot: Flow<AppSessionSnapshot> = combine(
+        preferencesStore.state,
+        cloudflareConfigVersion,
+    ) { stored, _ ->
         val hasToken = !tokenStore.readSessionToken().isNullOrBlank()
+        val cfCredentials = tokenStore.readCloudflareAccessCredentials()
         AppSessionSnapshot(
             instanceConfig = stored.instanceConfig,
             session = if (hasToken) stored.cachedSession else null,
             hasSessionToken = hasToken,
             themeMode = stored.themeMode,
             lockSettings = stored.lockSettings,
+            cloudflareAccessConfigured = cfCredentials?.isComplete == true,
+            cloudflareAccessClientIdPreview = cfCredentials?.takeIf { it.isComplete }?.let {
+                maskClientIdPreview(it.normalizedClientId)
+            },
         )
+    }
+
+    suspend fun readCloudflareAccessCredentials(): CloudflareAccessCredentials? =
+        tokenStore.readCloudflareAccessCredentials()
+
+    suspend fun saveCloudflareAccessCredentials(
+        clientId: String,
+        clientSecret: String,
+        hostOverride: String? = null,
+    ) {
+        val trimmedId = clientId.trim()
+        val trimmedSecret = clientSecret.trim()
+        if (trimmedId.isEmpty() || trimmedSecret.isEmpty()) {
+            clearCloudflareAccessCredentials()
+            return
+        }
+        val resolvedHost = hostOverride?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+            ?: preferencesStore.state.first().instanceConfig?.host?.takeIf { it.isNotBlank() }
+            ?: tokenStore.readCloudflareAccessCredentials()?.normalizedHost
+        tokenStore.writeCloudflareAccessCredentials(
+            CloudflareAccessCredentials(
+                clientId = trimmedId,
+                clientSecret = trimmedSecret,
+                allowedHost = resolvedHost,
+            ),
+        )
+        cloudflareConfigVersion.update { it + 1L }
+    }
+
+    suspend fun clearCloudflareAccessCredentials() {
+        tokenStore.clearCloudflareAccessCredentials()
+        cloudflareConfigVersion.update { it + 1L }
+    }
+
+    private suspend fun bindCloudflareHostIfConfigured(targetHost: String) {
+        val normalizedHost = targetHost.trim().lowercase()
+        if (normalizedHost.isEmpty()) return
+        val existing = tokenStore.readCloudflareAccessCredentials() ?: return
+        if (!existing.isComplete) return
+        if (existing.normalizedHost != normalizedHost) {
+            tokenStore.writeCloudflareAccessCredentials(existing.copy(allowedHost = normalizedHost))
+            cloudflareConfigVersion.update { it + 1L }
+        }
     }
 
     suspend fun connectInstance(
         rawUrl: String,
         allowCleartext: Boolean,
     ): AppResult<InstanceConfig> {
-        val normalized = when (val result = ServerUrlNormalizer.normalize(rawUrl, allowCleartext)) {
-            is UrlNormalizationResult.Valid -> result.normalizedUrl
+        val normalizedResult = when (val result = ServerUrlNormalizer.normalize(rawUrl, allowCleartext)) {
+            is UrlNormalizationResult.Valid -> result
             is UrlNormalizationResult.Invalid -> {
                 return AppResult.Failure(
                     AppError.ApiFailure(
@@ -72,6 +130,8 @@ class AuthRepository(
                 )
             }
         }
+        val normalized = normalizedResult.normalizedUrl
+        bindCloudflareHostIfConfigured(normalizedResult.host)
 
         val health = when (val healthResult = apiClient.checkHealth(normalized)) {
             is AppResult.Success -> healthResult.data
@@ -115,6 +175,8 @@ class AuthRepository(
         payload: PairingQrPayload,
         deviceName: String,
     ): AppResult<AuthSession> {
+        bindCloudflareHostIfConfigured(payload.serverHost)
+
         val health = when (val healthResult = apiClient.checkHealth(payload.serverUrl)) {
             is AppResult.Success -> healthResult.data
             is AppResult.Failure -> return healthResult
@@ -187,7 +249,13 @@ class AuthRepository(
             runCatching { apiClient.signOut(baseUrl, token) }
         }
 
-        tokenStore.clearAll()
+        if (keepInstanceUrl) {
+            // Keep Cloudflare Access Service Token when preserving the server URL so re-login works immediately.
+            tokenStore.clearSessionToken()
+            tokenStore.clearCompanionDeviceToken()
+        } else {
+            tokenStore.clearAll()
+        }
         withContext(Dispatchers.IO) {
             database.clearAllTables()
         }
@@ -197,6 +265,7 @@ class AuthRepository(
         } else {
             preferencesStore.clearInstanceAndSession()
         }
+        cloudflareConfigVersion.update { it + 1L }
         appLockController.reset()
     }
 
@@ -215,5 +284,10 @@ class AuthRepository(
         if (!settings.enabled) {
             appLockController.markUnlocked()
         }
+    }
+
+    private fun maskClientIdPreview(clientId: String): String {
+        if (clientId.length <= 12) return "••••••••"
+        return "${clientId.take(6)}••••${clientId.takeLast(4)}"
     }
 }

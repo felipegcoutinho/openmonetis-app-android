@@ -10,13 +10,16 @@ import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.disk.directory
 import coil3.memory.MemoryCache
+import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.request.crossfade
+import com.openmonetis.android.di.IMAGE_HTTP_CLIENT_QUALIFIER
 import com.openmonetis.android.di.appModule
 import com.openmonetis.android.work.DueDateReminderWorker
 import com.openmonetis.core.data.repository.AuthRepository
 import com.openmonetis.core.data.security.AppLockController
 import com.openmonetis.core.data.work.OutboxSyncWorker
 import com.openmonetis.feature.companion.CompanionSyncWorker
+import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,8 +31,13 @@ import org.koin.core.context.startKoin
 
 class OpenMonetisApplication : Application(), SingletonImageLoader.Factory {
 
+    private val imageHttpClient: HttpClient by inject(IMAGE_HTTP_CLIENT_QUALIFIER)
+
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)
+            .components {
+                add(KtorNetworkFetcherFactory(httpClient = { imageHttpClient }))
+            }
             .memoryCache {
                 MemoryCache.Builder()
                     .maxSizePercent(context, 0.25)

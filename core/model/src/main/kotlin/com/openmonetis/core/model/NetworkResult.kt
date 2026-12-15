@@ -16,6 +16,7 @@ sealed interface AppError {
     ) : AppError
 
     data object NotOpenMonetisInstance : AppError
+    data object CloudflareAccessBlocked : AppError
     data class ApiFailure(
         val statusCode: Int,
         val code: String? = null,

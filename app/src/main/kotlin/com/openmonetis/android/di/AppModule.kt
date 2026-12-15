@@ -20,8 +20,11 @@ import com.openmonetis.core.data.repository.TransactionComposerRepository
 import com.openmonetis.core.data.security.AppLockController
 import com.openmonetis.core.data.security.TinkEncryptedTokenStore
 import com.openmonetis.core.data.security.TokenStore
+import com.openmonetis.core.data.security.TokenStoreCloudflareAccessProvider
 import com.openmonetis.core.database.OpenMonetisDatabase
+import com.openmonetis.core.network.CloudflareAccessCredentialsProvider
 import com.openmonetis.core.network.OpenMonetisApiClient
+import com.openmonetis.core.network.OpenMonetisHttpClientFactory
 import com.openmonetis.feature.auth.connect.ConnectInstanceViewModel
 import com.openmonetis.feature.auth.home.ConnectionHomeViewModel
 import com.openmonetis.feature.auth.pairing.QrPairingViewModel
@@ -40,16 +43,37 @@ import com.openmonetis.feature.home.planning.GoalsViewModel
 import com.openmonetis.feature.home.settings.SettingsViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
+internal val IMAGE_HTTP_CLIENT_QUALIFIER = named("imageHttpClient")
+
+private fun buildUserAgent(): String {
+    val model = Build.MODEL.orEmpty().ifBlank { "Android" }
+    return "OpenMonetisAndroid/${BuildConfig.VERSION_NAME} ($model; Android ${Build.VERSION.RELEASE})"
+}
+
 val appModule = module {
+    single<CloudflareAccessCredentialsProvider> {
+        TokenStoreCloudflareAccessProvider(
+            tokenStore = get(),
+            preferencesStore = get(),
+        )
+    }
+
     single {
-        val model = Build.MODEL.orEmpty().ifBlank { "Android" }
-        val userAgent = "OpenMonetisAndroid/${BuildConfig.VERSION_NAME} ($model; Android ${Build.VERSION.RELEASE})"
         OpenMonetisApiClient.create(
-            userAgent = userAgent,
+            userAgent = buildUserAgent(),
             enableSafeLogging = BuildConfig.DEBUG,
             logSink = { message -> Log.d("OpenMonetisHttp", message) },
+            cloudflareAccessProvider = get(),
+        )
+    }
+
+    single(IMAGE_HTTP_CLIENT_QUALIFIER) {
+        OpenMonetisHttpClientFactory.createImageClient(
+            userAgent = buildUserAgent(),
+            cloudflareAccessProvider = get(),
         )
     }
 

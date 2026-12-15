@@ -48,6 +48,8 @@ object UserMessageMapper {
             "Sua instância OpenMonetis (${error.detectedVersion}) está desatualizada. Atualize para a versão ${error.minSupportedVersion} ou superior."
         AppError.NotOpenMonetisInstance ->
             "Este endereço não respondeu como uma instância válida do OpenMonetis."
+        AppError.CloudflareAccessBlocked ->
+            "Acesso bloqueado pelo Cloudflare Access. Configure ou verifique o Service Token (Client ID e Client Secret)."
         is AppError.ApiFailure -> when (error.code) {
             UrlValidationError.EMPTY.name -> mapUrlValidationError(UrlValidationError.EMPTY)
             UrlValidationError.INVALID_FORMAT.name -> mapUrlValidationError(UrlValidationError.INVALID_FORMAT)

@@ -7,6 +7,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Unreleased]
 
+### Adicionado
+
+- Conexão e segurança: suporte opcional a Service Token do Cloudflare Access para instâncias atrás
+  do Zero Trust, configurável na conexão e em Ajustes.
+
 ## [1.0.0] - 2026-12-13
 
 Primeira versão completa do cliente Android nativo do OpenMonetis, conectada à sua instância
