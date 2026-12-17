@@ -7,6 +7,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Unreleased]
 
+### Corrigido
+
+- Navegação: a barra inferior volta a desfocar o conteúdo que rola por baixo nas telas abertas pelo Menu.
+
 ## [1.2.0] - 2026-12-15
 
 Pareamento por QR Code em destaque na tela inicial com orientação de onde gerar o código no

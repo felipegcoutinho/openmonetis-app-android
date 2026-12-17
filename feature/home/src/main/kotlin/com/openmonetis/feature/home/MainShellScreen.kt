@@ -672,7 +672,11 @@ fun MainShellScreen(
                                 fadeOut(tween(OpenMonetisMotion.DurationPressMs))
                         },
                         label = "secondaryTabTransition",
-                        modifier = Modifier.zIndex(2f),
+                        // The main haze source is off on these destinations, so they feed the dock's
+                        // blur themselves; otherwise the content scrolling under the dock stays sharp.
+                        modifier = Modifier
+                            .zIndex(2f)
+                            .hazeSource(hazeState),
                     ) { tab ->
                         when (tab) {
                             MainTab.PEOPLE -> {
