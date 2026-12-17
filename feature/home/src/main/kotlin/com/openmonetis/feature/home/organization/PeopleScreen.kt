@@ -54,6 +54,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import com.openmonetis.core.designsystem.components.OpenMonetisPullToRefreshBox
+import com.openmonetis.core.designsystem.components.OpenMonetisEmptyState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -489,7 +490,7 @@ fun PeopleScreen(
 
                     // Search + Active/Inactive tabs (exact parity with web people-page.tsx)
                     item(key = "people_filters") {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             OpenMonetisTextField(
                                 value = uiState.query,
                                 onValueChange = viewModel::onQueryChanged,
@@ -536,7 +537,7 @@ fun PeopleScreen(
                                                 },
                                             )
                                             .clickable { viewModel.onStatusFilterSelected(filter) }
-                                            .padding(vertical = 10.dp),
+                                            .padding(vertical = 12.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Text(
@@ -579,7 +580,7 @@ fun PeopleScreen(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
                                             .background(colors.brand.copy(alpha = if (colors.isDark) 0.20f else 0.14f))
-                                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                                            .padding(horizontal = 12.dp, vertical = 4.dp),
                                     ) {
                                         Text(
                                             text = "${settlements.pendingCount} pendente(s)",
@@ -607,38 +608,34 @@ fun PeopleScreen(
                         }
                     } else if (filteredPeople.isEmpty()) {
                         item(key = "people_empty") {
-                            OpenMonetisSurfaceCard(contentPadding = PaddingValues(28.dp)) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Icon(Icons.Outlined.Groups, contentDescription = null, tint = colors.mutedForeground, modifier = Modifier.size(34.dp))
-                                    Text(
-                                        text = if (uiState.query.isNotBlank()) {
-                                            "Nenhuma pessoa encontrada"
-                                        } else if (uiState.statusFilter == PeopleStatusFilter.INACTIVE) {
-                                            "Nenhuma pessoa inativa"
-                                        } else {
-                                            "Nenhuma pessoa cadastrada"
-                                        },
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = colors.foreground,
-                                    )
-                                    Text(
-                                        text = "Cadastre quem participa dos lançamentos e divisões.",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = colors.mutedForeground,
-                                    )
-                                }
-                            }
+                            val isSearching = uiState.query.isNotBlank()
+                            val isInactiveFilter = uiState.statusFilter == PeopleStatusFilter.INACTIVE
+                            OpenMonetisEmptyState(
+                                icon = Icons.Outlined.Groups,
+                                title = when {
+                                    isSearching -> "Nenhuma pessoa encontrada"
+                                    isInactiveFilter -> "Nenhuma pessoa inativa"
+                                    else -> "Nenhuma pessoa cadastrada"
+                                },
+                                message = when {
+                                    isSearching -> "Confira a grafia ou busque por outro nome."
+                                    isInactiveFilter -> "Pessoas desativadas aparecem aqui."
+                                    else -> "Cadastre quem participa dos lançamentos e divisões."
+                                },
+                                actionLabel = if (isSearching || isInactiveFilter) null else "Cadastrar pessoa",
+                                actionIcon = Icons.Outlined.Add,
+                                onAction = {
+                                    editingPerson = null
+                                    showEditor = true
+                                },
+                            )
                         }
                     } else {
                         items(items = filteredPeople, key = { it.id }) { person ->
                             val settlementEntry = uiState.settlementByPersonId[person.id]
                             OpenMonetisSurfaceCard(
                                 modifier = Modifier.clickable { viewModel.openPersonDetail(person) },
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -876,7 +873,7 @@ private fun PersonDetailSheet(
         // Header with avatar, name, role, and quick Edit/Delete icons
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             OpenMonetisPersonAvatar(
                 name = person.name,
@@ -924,7 +921,7 @@ private fun PersonDetailSheet(
                         .clip(RoundedCornerShape(innerRadius))
                         .background(if (isSelected) colors.card else colors.secondary)
                         .clickable { activeTab = tab }
-                        .padding(vertical = 10.dp),
+                        .padding(vertical = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -948,7 +945,7 @@ private fun PersonDetailSheet(
         } else if (activeTab == PersonDetailTab.PANEL) {
             // 1. Financial Summary Card
             OpenMonetisSurfaceCard(containerColor = colors.background, contentPadding = PaddingValues(16.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         text = "Despesas em $periodLabel",
                         style = MaterialTheme.typography.bodySmall,
@@ -965,7 +962,7 @@ private fun PersonDetailSheet(
                             HorizontalDivider(color = colors.border)
                             val totalExp = summary.totalExpenses.coerceAtLeast(1.0)
                             summary.paymentMethods.take(5).forEach { pm ->
-                                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1071,7 +1068,7 @@ private fun PersonDetailSheet(
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
@@ -1120,7 +1117,7 @@ private fun PersonDetailSheet(
             // 3. Contact & Note info
             if (!person.email.isNullOrBlank() || !person.note.isNullOrBlank()) {
                 OpenMonetisSurfaceCard(containerColor = colors.background, contentPadding = PaddingValues(16.dp)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         person.email?.takeIf { it.isNotBlank() }?.let {
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text("E-mail", style = MaterialTheme.typography.labelSmall, color = colors.mutedForeground)
@@ -1144,14 +1141,14 @@ private fun PersonDetailSheet(
                         text = "Nenhum lançamento em $periodLabel.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.mutedForeground,
-                        modifier = Modifier.padding(18.dp),
+                        modifier = Modifier.padding(16.dp),
                     )
                 } else {
                     transactions.forEachIndexed { idx, tx ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
@@ -1323,8 +1320,8 @@ private fun PersonEditorSheet(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
-            .padding(horizontal = 22.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = 24.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
             text = if (editing == null) "Nova pessoa" else "Editar pessoa",
@@ -1337,7 +1334,7 @@ private fun PersonEditorSheet(
             Text("Avatar", style = MaterialTheme.typography.labelLarge, color = colors.mutedForeground)
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 OpenMonetisAvatarCatalog.presetAvatarPaths.forEach { path ->
                     val chosen = selectedAvatar == path
@@ -1350,7 +1347,7 @@ private fun PersonEditorSheet(
                                 shape = CircleShape,
                             )
                             .clickable { selectedAvatar = if (chosen) null else path }
-                            .padding(3.dp),
+                            .padding(4.dp),
                     ) {
                         OpenMonetisPersonAvatar(
                             name = name.ifBlank { "?" },

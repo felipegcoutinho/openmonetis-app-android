@@ -197,6 +197,8 @@ data class MainShellUiState(
     val previousTab: MainTab = MainTab.MENU,
     val selectedPeriod: YearMonthPeriod = YearMonthPeriod.current(),
     val hideValues: Boolean = false,
+    /** Bumped when a meaningful action completes, so the screen plays a confirm haptic once. */
+    val successFeedbackTick: Int = 0,
     val mobileShortcut: String = "inbox",
     val isUpdatingShortcut: Boolean = false,
     val inboxPendingCount: Int = 0,
@@ -959,6 +961,7 @@ class MainShellViewModel(
                         it.copy(
                             inboxDetail = null,
                             feedbackMessage = "Item conciliado com o lançamento.",
+                            successFeedbackTick = it.successFeedbackTick + 1,
                         )
                     }
                     loadInbox()
@@ -992,6 +995,7 @@ class MainShellViewModel(
                         it.copy(
                             inboxDetail = null,
                             feedbackMessage = "Notificação descartada.",
+                            successFeedbackTick = it.successFeedbackTick + 1,
                         )
                     }
                     loadInbox()
@@ -1055,6 +1059,7 @@ class MainShellViewModel(
                         it.copy(
                             inboxDetail = null,
                             feedbackMessage = "Item restaurado para pendentes.",
+                            successFeedbackTick = it.successFeedbackTick + 1,
                         )
                     }
                     loadInbox()
@@ -1275,6 +1280,7 @@ class MainShellViewModel(
                         it.copy(
                             transactionDetail = null,
                             feedbackMessage = "Estorno registrado.",
+                            successFeedbackTick = it.successFeedbackTick + 1,
                         )
                     }
                     refreshAfterMutation()
@@ -1664,7 +1670,12 @@ class MainShellViewModel(
             }
             when (val result = financialRepository.createInvoicePayment(cardId, drill.period, payload)) {
                 is AppResult.Success -> {
-                    _uiState.update { it.copy(feedbackMessage = "Pagamento de fatura registrado.") }
+                    _uiState.update {
+                        it.copy(
+                            feedbackMessage = "Pagamento de fatura registrado.",
+                            successFeedbackTick = it.successFeedbackTick + 1,
+                        )
+                    }
                     openCardInvoiceItems(cardId, drill.title)
                     loadWallet()
                     loadDashboard()
@@ -1797,6 +1808,7 @@ class MainShellViewModel(
                             isSubmittingWalletEntity = false,
                             walletEditorError = null,
                             feedbackMessage = "Rendimento adicionado.",
+                            successFeedbackTick = it.successFeedbackTick + 1,
                         )
                     }
                     onSuccess()

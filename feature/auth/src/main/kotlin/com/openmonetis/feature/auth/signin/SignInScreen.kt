@@ -130,9 +130,9 @@ fun SignInScreen(
                         .background(colors.card)
                         .border(1.dp, colors.border, RoundedCornerShape(OpenMonetisRadii.Pill))
                         .clickable(onClick = viewModel::onChangeServerClicked)
-                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
                         text = instance.displayHost,

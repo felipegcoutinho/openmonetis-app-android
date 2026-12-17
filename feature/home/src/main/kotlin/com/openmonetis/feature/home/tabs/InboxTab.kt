@@ -59,6 +59,7 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import com.openmonetis.core.designsystem.components.OpenMonetisPullToRefreshBox
+import com.openmonetis.core.designsystem.components.OpenMonetisSuccessCheck
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
@@ -90,6 +91,7 @@ import com.openmonetis.core.designsystem.components.OpenMonetisSurfaceCard
 import com.openmonetis.core.designsystem.components.OpenMonetisTextField
 import com.openmonetis.core.designsystem.theme.OpenMonetisRadii
 import com.openmonetis.core.designsystem.theme.OpenMonetisTheme
+import com.openmonetis.core.designsystem.theme.asTabularMono
 import com.openmonetis.core.model.AccountItem
 import com.openmonetis.core.model.CardItem
 import com.openmonetis.core.model.InboxAppliedRule
@@ -210,7 +212,13 @@ fun InboxTab(
                         InboxStatusFilter.PROCESSED -> page?.counts?.processed
                         InboxStatusFilter.DISCARDED -> page?.counts?.discarded
                     }
-                    val label = if (count != null && count > 0) "${filter.label} ($count)" else filter.label
+                    // The count sits beside the label in a lighter, tabular style instead of
+                    // "(130)", so "Processados" keeps its full width on narrow phones.
+                    val countText = when {
+                        count == null || count <= 0 -> null
+                        count > 99 -> "99+"
+                        else -> count.toString()
+                    }
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -224,16 +232,30 @@ fun InboxTab(
                                 },
                             )
                             .clickable { onSelectFilter(filter) }
-                            .padding(vertical = 11.dp, horizontal = 4.dp),
+                            .padding(vertical = 12.dp, horizontal = 4.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (isSelected) colors.foreground else colors.mutedForeground,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = filter.label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (isSelected) colors.foreground else colors.mutedForeground,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            if (countText != null) {
+                                Text(
+                                    text = countText,
+                                    style = MaterialTheme.typography.labelSmall.asTabularMono(),
+                                    color = colors.mutedForeground,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -294,11 +316,11 @@ fun InboxTab(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = listContentPadding,
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     // Search + Source App filter chips (web Inbox parity)
                     item(key = "inbox_search_apps") {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             OpenMonetisTextField(
                                 value = searchQuery,
                                 onValueChange = { searchQuery = it },
@@ -351,7 +373,7 @@ fun InboxTab(
                                                     bottom = 7.dp,
                                                 ),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
                                             if (sourceMatch != null) {
                                                 OpenMonetisBrandLogo(
@@ -380,7 +402,7 @@ fun InboxTab(
                                 val allSelected = allVisibleIds.isNotEmpty() && selectedIds.containsAll(allVisibleIds)
                                 OpenMonetisSurfaceCard(
                                     containerColor = colors.secondary,
-                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -403,7 +425,7 @@ fun InboxTab(
                                                 .clickable(enabled = !isBatchSubmitting) {
                                                     selectedIds = if (allSelected) emptySet() else allVisibleIds
                                                 }
-                                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                                                .padding(horizontal = 12.dp, vertical = 8.dp),
                                         ) {
                                             Text(
                                                 text = if (allSelected) "Nenhum" else "Todos",
@@ -423,7 +445,7 @@ fun InboxTab(
                                                     selectionMode = false
                                                     onDiscardBatch(idsToDiscard)
                                                 }
-                                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                                                .padding(horizontal = 12.dp, vertical = 8.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                                         ) {
@@ -478,7 +500,7 @@ fun InboxTab(
                                     )
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     ) {
                                         if (tabPage.pendingTotalAmount > 0.0) {
                                             OpenMonetisMoneyText(
@@ -495,7 +517,7 @@ fun InboxTab(
                                                     .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
                                                     .background(colors.secondary)
                                                     .clickable { selectionMode = true }
-                                                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                                                    .padding(horizontal = 12.dp, vertical = 4.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                                             ) {
@@ -531,7 +553,7 @@ fun InboxTab(
                         }
                     } else if (tabPage == null && errorMessage != null) {
                         item(key = "inbox_error") {
-                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                 OpenMonetisStatusBanner(message = errorMessage, tone = BannerTone.ERROR)
                                 OpenMonetisSecondaryButton(
                                     text = "Tentar novamente",
@@ -550,16 +572,18 @@ fun InboxTab(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    Icon(
-                                        imageVector = if (activeFilter == InboxStatusFilter.PENDING) {
-                                            Icons.Outlined.CheckCircle
-                                        } else {
-                                            Icons.Outlined.Inbox
-                                        },
-                                        contentDescription = null,
-                                        tint = colors.success,
-                                        modifier = Modifier.size(36.dp),
-                                    )
+                                    val isAllCaughtUp = activeFilter == InboxStatusFilter.PENDING && tabPage.items.isEmpty()
+                                    if (isAllCaughtUp) {
+                                        // Clearing the inbox is the payoff of triage: celebrate it a little.
+                                        OpenMonetisSuccessCheck(size = 48.dp)
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Inbox,
+                                            contentDescription = null,
+                                            tint = colors.mutedForeground,
+                                            modifier = Modifier.size(36.dp),
+                                        )
+                                    }
                                     Text(
                                         text = if (tabPage.items.isNotEmpty()) {
                                             "Nenhum resultado encontrado"
@@ -577,7 +601,12 @@ fun InboxTab(
                                         text = if (tabPage.items.isNotEmpty()) {
                                             "Tente ajustar a busca ou o filtro de aplicativo."
                                         } else if (activeFilter == InboxStatusFilter.PENDING) {
-                                            "Sem capturas pendentes agora."
+                                            val processedCount = tabPage.counts.processed
+                                            when {
+                                                processedCount == 1 -> "Nenhuma captura pendente. 1 já foi revisada por você."
+                                                processedCount > 1 -> "Nenhuma captura pendente. $processedCount já foram revisadas por você."
+                                                else -> "Sem capturas pendentes agora."
+                                            }
                                         } else {
                                             "Nada por aqui."
                                         },
@@ -767,7 +796,7 @@ private fun InboxItemCard(
             onLongClick = onLongClick,
         ),
         containerColor = if (isSelected) colors.brand.copy(alpha = 0.08f) else colors.card,
-        contentPadding = PaddingValues(18.dp),
+        contentPadding = PaddingValues(16.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -803,7 +832,7 @@ private fun InboxItemCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
                         text = item.parsedName?.takeIf { it.isNotBlank() } ?: item.originalText,
@@ -823,7 +852,7 @@ private fun InboxItemCard(
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (sourceMatch != null) {
                         OpenMonetisBrandLogo(
@@ -866,8 +895,8 @@ private fun InboxAppliedRulesRow(
 ) {
     val colors = OpenMonetisTheme.colors
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         rules.forEach { rule ->
             val person = peopleByRuleId[rule.id]
@@ -878,7 +907,7 @@ private fun InboxAppliedRulesRow(
                     .border(1.dp, colors.border, RoundedCornerShape(OpenMonetisRadii.Pill))
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Icon(
                     imageVector = LucideIcons.Workflow,
@@ -923,7 +952,7 @@ private fun InboxDetailSheetContent(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 22.dp, vertical = 12.dp),
+            .padding(horizontal = 24.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
@@ -947,14 +976,14 @@ private fun InboxDetailSheetContent(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(OpenMonetisRadii.Control))
                 .background(colors.secondary)
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val sourceLabel = sourceMatch?.name ?: item.sourceAppName?.takeIf { it.isNotBlank() }
             val timestampLabel = MoneyFormatter.formatCompactDateTimePtBr(item.notificationTimestamp)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (sourceMatch != null) {
                     OpenMonetisBrandLogo(
@@ -994,7 +1023,7 @@ private fun InboxDetailSheetContent(
                 detail.isLoadingMatches -> {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = colors.brand)
                         Text(
@@ -1006,7 +1035,7 @@ private fun InboxDetailSheetContent(
                 }
 
                 detail.matches != null && detail.matches.candidates.isNotEmpty() -> {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(
                             text = "Possível conciliação",
                             style = MaterialTheme.typography.titleSmall,
@@ -1014,7 +1043,7 @@ private fun InboxDetailSheetContent(
                         )
                         detail.matches.candidates.take(3).forEach { candidate ->
                             OpenMonetisSurfaceCard(
-                                contentPadding = PaddingValues(14.dp),
+                                contentPadding = PaddingValues(16.dp),
                                 containerColor = colors.background,
                             ) {
                                 Row(

@@ -174,9 +174,11 @@ fun DashboardTab(
     onSaveWidgetPreferences: (DashboardWidgetPreferences) -> Unit = {},
     onResetWidgetPreferences: () -> Unit = {},
     onTopScrolledChanged: (Boolean) -> Unit = {},
+    onQuickActionsScrolledAway: (Boolean) -> Unit = {},
 ) {
     val colors = OpenMonetisTheme.colors
     val view = LocalView.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
     var showCustomizeSheet by remember { mutableStateOf(false) }
     val hiddenSet = remember(bundle?.widgetPreferences) {
         bundle?.widgetPreferences?.hidden?.toSet().orEmpty()
@@ -196,6 +198,17 @@ fun DashboardTab(
     androidx.compose.runtime.LaunchedEffect(isScrolled) {
         onTopScrolledChanged(isScrolled)
     }
+    // The hero's quick action tiles already open the composer, so the floating "+" only joins once
+    // they have scrolled out of view (avoids two entry points and the FAB covering the cards).
+    val quickActionsBottomPx = with(density) { 300.dp.toPx() }
+    val areQuickActionsScrolledAway by remember {
+        derivedStateOf {
+            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > quickActionsBottomPx
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(areQuickActionsScrolledAway) {
+        onQuickActionsScrolledAway(areQuickActionsScrolledAway)
+    }
 
     OpenMonetisPullToRefreshBox(
         indicatorTopPadding = statusTop + 8.dp,
@@ -207,7 +220,7 @@ fun DashboardTab(
             state = listState,
             modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = bottomPadding),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 // Seamless Full-Bleed Primary Atmospheric Hero (fades smoothly into page background)
                 item(key = "hero_primary_card") {
@@ -264,8 +277,8 @@ fun DashboardTab(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 18.dp, vertical = 24.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                                .padding(horizontal = 16.dp, vertical = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             OpenMonetisStatusBanner(message = errorMessage, tone = BannerTone.ERROR)
@@ -528,7 +541,7 @@ fun DashboardTab(
                                             actionLabel = "Categorias",
                                             onAction = { onNavigateToTab(MainTab.CATEGORIES) },
                                         ) {
-                                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                                 snapshot.topExpenseCategories.forEach { category ->
                                                     CategoryExpenseBarRow(
                                                         category = category,
@@ -551,7 +564,7 @@ fun DashboardTab(
                                             actionLabel = "Categorias",
                                             onAction = { onNavigateToTab(MainTab.CATEGORIES) },
                                         ) {
-                                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                                 snapshot.topIncomeCategories.forEach { category ->
                                                     CategoryExpenseBarRow(
                                                         category = category,
@@ -743,9 +756,10 @@ private fun DashboardPrimaryHeroCard(
 
     val cardHorizontalPadding = 16.dp
     val summaryCardShape = RoundedCornerShape(22.dp)
-    // Match web .dashboard-hero-header (light: brandForeground, dark: foreground)
-    val onPrimary = if (colors.isDark) colors.foreground else colors.brandForeground
-    val onPrimaryMuted = if (colors.isDark) colors.mutedForeground else colors.brandForeground.copy(alpha = 0.76f)
+    // Match web .dashboard-hero-header: page ink, with a muted shade a bit darker than usual in light
+    // mode to hold contrast over the brand wash.
+    val onPrimary = colors.foreground
+    val onPrimaryMuted = if (colors.isDark) colors.mutedForeground else colors.foreground.copy(alpha = 0.74f)
 
     Box(
         modifier = Modifier
@@ -780,14 +794,14 @@ private fun DashboardPrimaryHeroCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(top = 6.dp, bottom = 6.dp),
+                .padding(top = 8.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // Top bar inside Hero: Avatar (left) | Centered Month Navigator | Privacy + Sync (right)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp),
+                    .padding(horizontal = 12.dp),
             ) {
                 // Left: OpenMonetis dark logo mark (non-clickable)
                 Box(
@@ -879,7 +893,7 @@ private fun DashboardPrimaryHeroCard(
                                 .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
                                 .background(onPrimary.copy(alpha = 0.12f))
                                 .clickable(onClick = onFlushOutbox)
-                                .padding(horizontal = 8.dp, vertical = 5.dp),
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
@@ -900,7 +914,7 @@ private fun DashboardPrimaryHeroCard(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
                                 .background(onPrimary.copy(alpha = 0.12f))
-                                .padding(horizontal = 8.dp, vertical = 5.dp),
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.CloudOff,
@@ -936,7 +950,7 @@ private fun DashboardPrimaryHeroCard(
                     .offset { IntOffset(animatedOffsetPx.roundToInt(), 0) }
                     .padding(horizontal = cardHorizontalPadding),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 val snapshot = bundle?.snapshot
 
@@ -966,9 +980,9 @@ private fun DashboardPrimaryHeroCard(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
                                 .background(onPrimary.copy(alpha = 0.11f))
-                                .padding(horizontal = 12.dp, vertical = 5.dp),
+                                .padding(horizontal = 12.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(
                                 text = "Projetado",
@@ -1017,7 +1031,7 @@ private fun DashboardPrimaryHeroCard(
                                 color = if (colors.isDark) colors.border else Color.White.copy(alpha = 0.72f),
                                 shape = summaryCardShape,
                             )
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                            .padding(horizontal = 16.dp, vertical = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         HeroSummaryMetricHalf(
@@ -1028,13 +1042,14 @@ private fun DashboardPrimaryHeroCard(
                             accent = colors.success,
                             icon = LucideIcons.ArrowDownLeft,
                             hideValues = hideValues,
+                            settledLabel = "recebido",
                             modifier = Modifier
                                 .weight(1f)
                                 .clickable(onClick = onOpenIncomeTransactions),
                         )
                         Box(
                             modifier = Modifier
-                                .padding(horizontal = 14.dp)
+                                .padding(horizontal = 16.dp)
                                 .width(1.dp)
                                 .fillMaxHeight()
                                 .background(colors.border),
@@ -1047,6 +1062,7 @@ private fun DashboardPrimaryHeroCard(
                             accent = colors.destructive,
                             icon = LucideIcons.ArrowUpRight,
                             hideValues = hideValues,
+                            settledLabel = "pago",
                             modifier = Modifier
                                 .weight(1f)
                                 .clickable(onClick = onOpenExpenseTransactions),
@@ -1067,6 +1083,7 @@ private fun HeroSummaryMetricHalf(
     accent: Color,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     hideValues: Boolean,
+    settledLabel: String,
     modifier: Modifier = Modifier,
 ) {
     val colors = OpenMonetisTheme.colors
@@ -1074,11 +1091,11 @@ private fun HeroSummaryMetricHalf(
 
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(7.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Box(
                 modifier = Modifier
@@ -1117,6 +1134,14 @@ private fun HeroSummaryMetricHalf(
             tickWidth = 3.dp,
             tickGap = 2.dp,
         )
+
+        // Names what the meter measures: the confirmed share of the month's total.
+        Text(
+            text = if (total > 0.0) "${(ratio * 100).roundToInt()}% $settledLabel" else "Nada previsto",
+            style = MaterialTheme.typography.labelSmall.asTabularMono(),
+            color = colors.mutedForeground,
+            maxLines = 1,
+        )
     }
 }
 
@@ -1129,7 +1154,7 @@ private fun DashboardQuickActionsRow(
     val colors = OpenMonetisTheme.colors
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         DashboardQuickActionTile(
             label = "Receita",
@@ -1209,9 +1234,9 @@ private fun DashboardQuickActionTile(
                     onClick()
                 },
             )
-            .padding(vertical = 12.dp, horizontal = 6.dp),
+            .padding(vertical = 12.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(contentAlignment = Alignment.TopEnd) {
             Box(
@@ -1234,7 +1259,7 @@ private fun DashboardQuickActionTile(
                         .offset(x = 5.dp, y = (-3).dp)
                         .clip(CircleShape)
                         .background(colors.brand)
-                        .padding(horizontal = 5.dp, vertical = 1.dp),
+                        .padding(horizontal = 4.dp, vertical = 1.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -1268,9 +1293,11 @@ private fun AttentionItemRow(
     onClick: () -> Unit,
 ) {
     val colors = OpenMonetisTheme.colors
-    val accent = when (item.severity) {
-        "urgent" -> colors.destructive
-        "warning" -> colors.warning
+    // A budget past its limit is already overspent: show it as urgent, not as a mild warning.
+    val isBudgetOverLimit = item.kind == "budget" && (item.usagePercentage ?: 0.0) >= 100.0
+    val accent = when {
+        item.severity == "urgent" || isBudgetOverLimit -> colors.destructive
+        item.severity == "warning" -> colors.warning
         else -> colors.info
     }
     val icon = when (item.kind) {
@@ -1363,14 +1390,14 @@ private fun AttentionItemRow(
                 hideValues = hideValues,
                 animateChanges = false,
             )
-        } else {
-            Icon(
-                imageVector = Icons.Outlined.ChevronRight,
-                contentDescription = null,
-                tint = colors.mutedForeground,
-                modifier = Modifier.size(18.dp),
-            )
         }
+        // Every row opens its detail, so every row shows the affordance (not only the ones without an amount).
+        Icon(
+            imageVector = Icons.Outlined.ChevronRight,
+            contentDescription = null,
+            tint = colors.mutedForeground,
+            modifier = Modifier.size(16.dp),
+        )
     }
 }
 
@@ -1389,7 +1416,7 @@ private fun CategoryExpenseBarRow(
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(vertical = 2.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1402,7 +1429,7 @@ private fun CategoryExpenseBarRow(
                 color = colors.foreground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(end = 10.dp),
+                modifier = Modifier.weight(1f).padding(end = 12.dp),
             )
             OpenMonetisMoneyText(
                 amount = category.amount,
@@ -1415,7 +1442,7 @@ private fun CategoryExpenseBarRow(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             OpenMonetisTickProgressBar(
                 progress = fraction,

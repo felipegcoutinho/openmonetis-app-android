@@ -110,7 +110,7 @@ fun SettingsTab(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // Account summary card
         item(key = "settings_account") {
@@ -118,7 +118,7 @@ fun SettingsTab(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     OpenMonetisPersonAvatar(
                         name = user?.name ?: "OpenMonetis",
@@ -145,7 +145,7 @@ fun SettingsTab(
                         Spacer(modifier = Modifier.height(2.dp))
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Box(
                                 modifier = Modifier
@@ -223,12 +223,12 @@ fun SettingsTab(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                            .padding(horizontal = 16.dp, vertical = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.DarkMode,
@@ -317,7 +317,7 @@ fun SettingsTab(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+                                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             HorizontalDivider(color = colors.border)
@@ -392,7 +392,7 @@ fun SettingsTab(
                     )
 
                     AnimatedVisibility(visible = !biometricError.isNullOrBlank()) {
-                        Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                        Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                             OpenMonetisStatusBanner(
                                 message = biometricError.orEmpty(),
                                 tone = BannerTone.ERROR,
@@ -404,7 +404,7 @@ fun SettingsTab(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+                                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             HorizontalDivider(color = colors.border)
@@ -434,7 +434,7 @@ fun SettingsTab(
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 OpenMonetisSecondaryButton(
                     text = if (isSigningOut) "Saindo..." else "Sair da conta",
@@ -489,7 +489,7 @@ private fun SettingsSectionHeader(text: String) {
             letterSpacing = 0.8.sp,
         ),
         color = OpenMonetisTheme.colors.mutedForeground,
-        modifier = Modifier.padding(start = 6.dp),
+        modifier = Modifier.padding(start = 8.dp),
     )
 }
 
@@ -512,9 +512,9 @@ private fun SettingsRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Icon(
             imageVector = icon,
@@ -573,7 +573,7 @@ private fun <T> SettingsSegmentedRow(
                         },
                     )
                     .clickable { onSelected(value) }
-                    .padding(vertical = 10.dp),
+                    .padding(vertical = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(

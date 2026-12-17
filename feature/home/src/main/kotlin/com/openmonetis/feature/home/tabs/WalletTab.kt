@@ -53,6 +53,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material3.CircularProgressIndicator
@@ -65,6 +66,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import com.openmonetis.core.designsystem.components.OpenMonetisPullToRefreshBox
+import com.openmonetis.core.designsystem.components.OpenMonetisEmptyState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -405,9 +407,9 @@ fun WalletTab(
                                             expandedCardId = null
                                         }
                                     }
-                                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
@@ -503,7 +505,7 @@ fun WalletTab(
                 item(key = "wallet_error") {
                     Column(
                         modifier = Modifier.padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         OpenMonetisStatusBanner(message = errorMessage, tone = BannerTone.ERROR)
                         OpenMonetisSecondaryButton(
@@ -549,9 +551,17 @@ fun WalletTab(
                             WalletSection.ACCOUNTS -> {
                                 if (orderedAccounts.isEmpty()) {
                                     Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                        EmptyWalletCard(
+                                        OpenMonetisEmptyState(
                                             icon = Icons.Outlined.AccountBalance,
-                                            title = "Sem contas cadastradas",
+                                            title = "Nenhuma conta ainda",
+                                            message = "Cadastre a conta onde seu dinheiro está e informe o saldo atual.",
+                                            actionLabel = "Cadastrar conta",
+                                            actionIcon = Icons.Outlined.Add,
+                                            onAction = {
+                                                onClearWalletEditorError()
+                                                editingAccount = null
+                                                showAccountEditor = true
+                                            },
                                         )
                                     }
                                 } else {
@@ -575,6 +585,7 @@ fun WalletTab(
                                                 onClick = onTap,
                                             )
                                         },
+                                        idleHint = "Toque em uma conta para ver saldo e extrato do mês",
                                         detailPanel = { selectedAccount ->
                                             AccountExpandedDetailsPanel(
                                                 account = selectedAccount,
@@ -614,9 +625,17 @@ fun WalletTab(
                             WalletSection.CARDS -> {
                                 if (bundle.cards.isEmpty()) {
                                     Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                        EmptyWalletCard(
+                                        OpenMonetisEmptyState(
                                             icon = Icons.Outlined.CreditCard,
-                                            title = "Sem cartões cadastrados",
+                                            title = "Nenhum cartão ainda",
+                                            message = "Adicione seus cartões para acompanhar faturas, limites e vencimentos.",
+                                            actionLabel = "Cadastrar cartão",
+                                            actionIcon = Icons.Outlined.Add,
+                                            onAction = {
+                                                onClearWalletEditorError()
+                                                editingCard = null
+                                                showCardEditor = true
+                                            },
                                         )
                                     }
                                 } else {
@@ -640,6 +659,7 @@ fun WalletTab(
                                                 onClick = onTap,
                                             )
                                         },
+                                        idleHint = "Toque em um cartão para ver fatura e limite",
                                         detailPanel = { selectedCard ->
                                             CreditCardExpandedDetailsPanel(
                                                 card = selectedCard,
@@ -871,6 +891,7 @@ private fun <T> WalletStackedDeckExperience(
     onSelect: (T?) -> Unit,
     cardFace: @Composable (item: T, index: Int, isSelected: Boolean, isFrontInStack: Boolean, onTap: () -> Unit) -> Unit,
     detailPanel: @Composable (selected: T) -> Unit,
+    idleHint: String? = null,
 ) {
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
@@ -994,6 +1015,36 @@ private fun <T> WalletStackedDeckExperience(
                             }
                         }
                     }
+                }
+            }
+        }
+
+        // With nothing selected the space below the deck would read as empty: say what tapping does.
+        if (idleHint != null) {
+            AnimatedVisibility(
+                visible = selectedItem == null,
+                enter = fadeIn(tween(durationMillis = 180, delayMillis = 120)),
+                exit = fadeOut(tween(durationMillis = 80)),
+            ) {
+                val hintColors = OpenMonetisTheme.colors
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 24.dp, start = 8.dp, end = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.TouchApp,
+                        contentDescription = null,
+                        tint = hintColors.mutedForeground,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = idleHint,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = hintColors.mutedForeground,
+                    )
                 }
             }
         }
@@ -1183,7 +1234,7 @@ private fun AccountWalletCardFace(
                 indication = null,
                 onClick = onClick,
             )
-            .padding(horizontal = 20.dp, vertical = 18.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -1226,7 +1277,7 @@ private fun AccountWalletCardFace(
                             .graphicsLayer { alpha = topPillAlpha }
                             .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
                             .background(palette.badgeBackground)
-                            .padding(horizontal = 11.dp, vertical = 5.dp),
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
                     ) {
                         OpenMonetisMoneyText(
                             amount = account.balance,
@@ -1241,7 +1292,7 @@ private fun AccountWalletCardFace(
                         modifier = Modifier
                             .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
                             .background(palette.badgeBackground)
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
                     ) {
                         Text(
                             text = "Oculta",
@@ -1331,7 +1382,7 @@ private fun AccountExpandedDetailsPanel(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             text = "Entradas no mês",
                             style = MaterialTheme.typography.labelMedium,
@@ -1348,7 +1399,7 @@ private fun AccountExpandedDetailsPanel(
                     }
                     Column(
                         horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
                             text = "Saídas no mês",
@@ -1488,7 +1539,7 @@ private fun AccountExpandedDetailsPanel(
                                 text = "Nenhum lançamento nesta conta no mês.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = colors.mutedForeground,
-                                modifier = Modifier.padding(18.dp),
+                                modifier = Modifier.padding(16.dp),
                             )
                         }
 
@@ -1504,7 +1555,7 @@ private fun AccountExpandedDetailsPanel(
                                 )
                                 if (idx < preview.lastIndex) {
                                     HorizontalDivider(
-                                        modifier = Modifier.padding(start = 66.dp, end = 14.dp),
+                                        modifier = Modifier.padding(start = 66.dp, end = 16.dp),
                                         color = colors.border,
                                     )
                                 }
@@ -1546,11 +1597,11 @@ private fun CreditCardExpandedDetailsPanel(
     ) {
         // Chunk 1: Invoice Balance + Limit tick bar
         StaggeredDetailChunk(index = 0, key = card.id) {
-            OpenMonetisSurfaceCard(contentPadding = PaddingValues(18.dp)) {
+            OpenMonetisSurfaceCard(contentPadding = PaddingValues(16.dp)) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
                         text = "Fatura atual · vence ${MoneyFormatter.formatCompactDatePtBr(summary.dueDate)}",
@@ -1559,10 +1610,7 @@ private fun CreditCardExpandedDetailsPanel(
                     )
                     OpenMonetisMoneyText(
                         amount = summary.amount,
-                        style = MaterialTheme.typography.displaySmall.copy(
-                            fontSize = 30.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
+                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                         color = colors.foreground,
                         hideValues = hideValues,
                     )
@@ -1707,7 +1755,7 @@ private fun CreditCardExpandedDetailsPanel(
                                 text = "Nenhum lançamento nesta fatura.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = colors.mutedForeground,
-                                modifier = Modifier.padding(18.dp),
+                                modifier = Modifier.padding(16.dp),
                             )
                         }
 
@@ -1723,7 +1771,7 @@ private fun CreditCardExpandedDetailsPanel(
                                 )
                                 if (idx < preview.lastIndex) {
                                     HorizontalDivider(
-                                        modifier = Modifier.padding(start = 66.dp, end = 14.dp),
+                                        modifier = Modifier.padding(start = 66.dp, end = 16.dp),
                                         color = colors.border,
                                     )
                                 }
@@ -1816,7 +1864,7 @@ private fun VisualCreditCardFace(
                 indication = null,
                 onClick = onClick,
             )
-            .padding(horizontal = 20.dp, vertical = 18.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -1866,7 +1914,7 @@ private fun VisualCreditCardFace(
                     modifier = Modifier
                         .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
                         .background(palette.badgeBackground)
-                        .padding(horizontal = 11.dp, vertical = 5.dp),
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
                 ) {
                     Text(
                         text = if (hideValues) statusLabel else MoneyFormatter.formatBrl(summary.amount),
@@ -1882,7 +1930,7 @@ private fun VisualCreditCardFace(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom,
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = "$statusLabel · Fecha dia ${card.closingDay ?: "-"}",
                         style = MaterialTheme.typography.labelSmall,
@@ -1896,7 +1944,7 @@ private fun VisualCreditCardFace(
                 }
                 Column(
                     horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
                         text = "Limite total",
@@ -1960,9 +2008,9 @@ private fun CardQuickActionTile(
                 indication = null,
                 onClick = onClick,
             )
-            .padding(vertical = 13.dp, horizontal = 8.dp),
+            .padding(vertical = 12.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(
             imageVector = icon,
@@ -1977,33 +2025,6 @@ private fun CardQuickActionTile(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-    }
-}
-
-@Composable
-private fun EmptyWalletCard(
-    icon: ImageVector,
-    title: String,
-) {
-    val colors = OpenMonetisTheme.colors
-    OpenMonetisSurfaceCard(contentPadding = PaddingValues(28.dp)) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = colors.mutedForeground,
-                modifier = Modifier.size(34.dp),
-            )
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.foreground,
-            )
-        }
     }
 }
 
@@ -2023,7 +2044,7 @@ private fun DrilldownStatementSheet(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column {
@@ -2080,7 +2101,7 @@ private fun DrilldownStatementSheet(
                                 text = "Sem lançamentos neste período.",
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = colors.mutedForeground,
-                                modifier = Modifier.padding(vertical = 18.dp),
+                                modifier = Modifier.padding(vertical = 16.dp),
                             )
                         }
                     } else {

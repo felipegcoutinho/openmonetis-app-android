@@ -160,7 +160,7 @@ fun InvoiceSummaryHeaderCard(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 6.dp),
+                            .padding(top = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
@@ -197,7 +197,7 @@ fun InvoiceSummaryHeaderCard(
         // Actions
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (invoice.remainingAmount > 0.004 && invoice.people.any { it.remainingAmount > 0.004 }) {
                 OpenMonetisPrimaryButton(
@@ -321,7 +321,7 @@ private fun PayInvoiceDialog(
                                         shape = RoundedCornerShape(OpenMonetisRadii.Control),
                                     )
                                     .clickable { selectedAccountId = account.id }
-                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
@@ -360,7 +360,7 @@ private fun PayInvoiceDialog(
 
                 payablePeople.forEach { person ->
                     val checked = selectedPeople[person.personId] == true
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,

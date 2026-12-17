@@ -179,7 +179,7 @@ internal fun SettingsDueDateRulesSection(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(OpenMonetisRadii.Control))
                                 .border(1.dp, colors.border, RoundedCornerShape(OpenMonetisRadii.Control))
-                                .padding(14.dp),
+                                .padding(16.dp),
                         ) {
                             Text(
                                 text = "Nenhuma personalização cadastrada. Contas a pagar e faturas usam o próximo dia útil automaticamente.",
@@ -200,9 +200,9 @@ internal fun SettingsDueDateRulesSection(
                                             isNewRule = false
                                             editingRule = rule
                                         }
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                        .padding(horizontal = 12.dp, vertical = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
                                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         Text(
@@ -305,7 +305,7 @@ internal fun SettingsDueDateRulesSection(
                                     .clip(RoundedCornerShape(OpenMonetisRadii.Control))
                                     .background(colors.background)
                                     .padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 uiState.dueDateHolidays.forEach { holiday ->
                                     Row(
@@ -331,7 +331,7 @@ internal fun SettingsDueDateRulesSection(
 
                     HorizontalDivider(color = colors.border)
 
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(
                             text = "Feriados adicionais",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
@@ -355,7 +355,7 @@ internal fun SettingsDueDateRulesSection(
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.clickable(enabled = !busy) { repeatYearly = !repeatYearly },
                         ) {
                             Checkbox(
@@ -491,7 +491,7 @@ internal fun SettingsDueDateRulesSection(
                                 color = colors.mutedForeground,
                             )
                         } else {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 preview.items.take(25).forEachIndexed { idx, item ->
                                     if (idx > 0) HorizontalDivider(color = colors.border)
                                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -529,7 +529,7 @@ internal fun SettingsDueDateRulesSection(
 
             // 4. Review / Save / Discard actions
             item(key = "ddr_actions") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (uiState.dueDatePreviewMatchesDraft) {
                         OpenMonetisPrimaryButton(
                             text = "Salvar regras",
@@ -594,9 +594,9 @@ private fun HolidayRemovableChip(
             .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
             .background(colors.secondary)
             .clickable(enabled = enabled, onClick = onRemove)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             text = label,
@@ -648,7 +648,7 @@ private fun DueDateRuleEditorModalSheet(
                 .navigationBarsPadding()
                 .imePadding()
                 .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
                 text = if (isNew) "Nova regra de vencimento" else "Editar regra",
@@ -671,7 +671,7 @@ private fun DueDateRuleEditorModalSheet(
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Aplicar a", style = MaterialTheme.typography.labelLarge, color = colors.foreground)
                 SettingsSegmentedControl(
                     options = listOf("payable" to "Contas a pagar", "invoice" to "Faturas de cartão"),
@@ -686,7 +686,7 @@ private fun DueDateRuleEditorModalSheet(
                 )
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Abrangência", style = MaterialTheme.typography.labelLarge, color = colors.foreground)
                 SettingsSegmentedControl(
                     options = listOf(
@@ -706,7 +706,7 @@ private fun DueDateRuleEditorModalSheet(
             }
 
             if (scope == "selected") {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = if (target == "invoice") "Selecione os cartões" else "Selecione as contas a pagar",
                         style = MaterialTheme.typography.labelLarge,
@@ -790,7 +790,7 @@ private fun DueDateRuleEditorModalSheet(
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Ajustar para", style = MaterialTheme.typography.labelLarge, color = colors.foreground)
                 SettingsSegmentedControl(
                     options = listOf(
@@ -804,7 +804,7 @@ private fun DueDateRuleEditorModalSheet(
             }
 
             if (adjustment != "none") {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Quando o vencimento cair em",
                         style = MaterialTheme.typography.labelLarge,

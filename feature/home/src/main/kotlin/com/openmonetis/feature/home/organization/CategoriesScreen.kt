@@ -62,6 +62,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import com.openmonetis.core.designsystem.components.OpenMonetisPullToRefreshBox
+import com.openmonetis.core.designsystem.components.OpenMonetisEmptyState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -489,7 +490,7 @@ fun CategoriesScreen(
                     end = 16.dp,
                     bottom = navBottom + 96.dp + extraBottomPadding,
                 ),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 item(key = "categories_month_bar") {
                     OpenMonetisFullWidthMonthBar(
@@ -528,7 +529,7 @@ fun CategoriesScreen(
                                             },
                                         )
                                         .clickable { viewModel.selectType(typeVal) }
-                                        .padding(vertical = 10.dp),
+                                        .padding(vertical = 12.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
@@ -599,16 +600,23 @@ fun CategoriesScreen(
                     }
                 } else if (parentGroups.isEmpty()) {
                     item(key = "cat_empty") {
-                        OpenMonetisSurfaceCard(contentPadding = PaddingValues(28.dp)) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Icon(Icons.Outlined.Sell, contentDescription = null, tint = colors.mutedForeground, modifier = Modifier.size(34.dp))
-                                Text("Nenhuma categoria encontrada", style = MaterialTheme.typography.titleMedium, color = colors.foreground)
-                            }
-                        }
+                        val isSearching = uiState.query.isNotBlank()
+                        OpenMonetisEmptyState(
+                            icon = Icons.Outlined.Sell,
+                            title = if (isSearching) "Nenhuma categoria encontrada" else "Nenhuma categoria nesta lista",
+                            message = if (isSearching) {
+                                "Confira a grafia ou busque por outro nome."
+                            } else {
+                                "Categorias organizam seus gastos e receitas e alimentam os orçamentos."
+                            },
+                            actionLabel = if (isSearching) null else "Criar categoria",
+                            actionIcon = Icons.Outlined.Add,
+                            onAction = {
+                                editingCategory = null
+                                preselectedParentId = null
+                                showEditor = true
+                            },
+                        )
                     }
                 } else {
                     items(items = parentGroups, key = { it.first.id }) { (root, children) ->
@@ -845,8 +853,8 @@ private fun CategoryGroupRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -956,7 +964,7 @@ private fun CategoryGroupRow(
                 Box {
                     IconButton(
                         onClick = { menuExpanded = true },
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(44.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.MoreVert,
@@ -1035,9 +1043,9 @@ private fun SubcategoryRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(start = 30.dp, end = 8.dp, top = 11.dp, bottom = 11.dp),
+            .padding(start = 32.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(
             imageVector = Icons.Outlined.SubdirectoryArrowRight,
@@ -1059,14 +1067,14 @@ private fun SubcategoryRow(
                 contentDescription = "Categoria do sistema",
                 tint = colors.mutedForeground,
                 modifier = Modifier
-                    .padding(end = 10.dp)
+                    .padding(end = 12.dp)
                     .size(15.dp),
             )
         } else {
             Box {
                 IconButton(
                     onClick = { menuExpanded = true },
-                    modifier = Modifier.size(34.dp),
+                    modifier = Modifier.size(44.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.MoreVert,
@@ -1204,15 +1212,15 @@ private fun CategoryDetailSheetContent(
             }
             if (!category.isSystem) {
                 if (onAddSubcategory != null) {
-                    IconButton(onClick = onAddSubcategory, modifier = Modifier.size(36.dp)) {
+                    IconButton(onClick = onAddSubcategory, modifier = Modifier.size(44.dp)) {
                         Icon(Icons.Outlined.Add, contentDescription = "Nova subcategoria", tint = colors.brandStrong)
                     }
                 }
-                IconButton(onClick = onEdit, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = onEdit, modifier = Modifier.size(44.dp)) {
                     Icon(Icons.Outlined.Edit, contentDescription = "Editar", tint = colors.foreground)
                 }
                 if (onDelete != null) {
-                    IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
+                    IconButton(onClick = onDelete, modifier = Modifier.size(44.dp)) {
                         Icon(Icons.Outlined.DeleteOutline, contentDescription = "Excluir", tint = colors.destructive)
                     }
                 }
@@ -1303,10 +1311,7 @@ private fun CategoryDetailSheetContent(
                 } else {
                     OpenMonetisMoneyText(
                         amount = totalAmount,
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontSize = 30.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
+                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                         color = if (isIncome) colors.success else colors.foreground,
                         animateChanges = false,
                     )
@@ -1379,7 +1384,7 @@ private fun CategoryDetailSheetContent(
 
                 if (budget != null && personScope == "admin") {
                     HorizontalDivider(color = colors.border)
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1427,8 +1432,8 @@ private fun CategoryDetailSheetContent(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onSelectSubcategory(sub.categoryId) }
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -1437,7 +1442,7 @@ private fun CategoryDetailSheetContent(
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     modifier = Modifier.weight(1f),
                                 ) {
                                     Text(
@@ -1513,7 +1518,7 @@ private fun CategoryDetailSheetContent(
                             text = "Nenhum lançamento nesta categoria em ${period.shortLabelPtBr()}.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.mutedForeground,
-                            modifier = Modifier.padding(18.dp),
+                            modifier = Modifier.padding(16.dp),
                         )
                     }
 
@@ -1523,7 +1528,7 @@ private fun CategoryDetailSheetContent(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { onTransactionClick(tx) }
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
@@ -1560,7 +1565,7 @@ private fun CategoryDetailSheetContent(
                             }
                             if (idx < transactions.lastIndex) {
                                 HorizontalDivider(
-                                    modifier = Modifier.padding(start = 62.dp, end = 14.dp),
+                                    modifier = Modifier.padding(start = 62.dp, end = 16.dp),
                                     color = colors.border,
                                 )
                             }
@@ -1594,9 +1599,9 @@ private fun PersonScopeChip(
                 shape = RoundedCornerShape(OpenMonetisRadii.Pill),
             )
             .clickable(onClick = onClick)
-            .padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (isAllOption) {
             Box(
@@ -1676,8 +1681,8 @@ private fun CategoryEditorSheet(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
-            .padding(horizontal = 22.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = 24.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
             text = when {
@@ -1707,7 +1712,7 @@ private fun CategoryEditorSheet(
                                 type = value
                                 parentId = null
                             }
-                            .padding(vertical = 10.dp),
+                            .padding(vertical = 12.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(label, style = MaterialTheme.typography.labelLarge, color = if (selected) colors.foreground else colors.mutedForeground)

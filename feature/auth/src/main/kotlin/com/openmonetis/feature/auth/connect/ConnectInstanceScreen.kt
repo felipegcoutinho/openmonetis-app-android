@@ -196,9 +196,9 @@ fun ConnectInstanceScreen(
                     .clickable(enabled = !uiState.isLoading) {
                         viewModel.onToggleCloudflareAccessSection()
                     }
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Shield,
@@ -227,7 +227,7 @@ fun ConnectInstanceScreen(
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
                             .background(colors.success.copy(alpha = 0.14f))
-                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
                     ) {
                         Text(
                             text = "Ativo",
@@ -252,7 +252,7 @@ fun ConnectInstanceScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
+                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     HorizontalDivider(color = colors.border)

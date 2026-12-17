@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,26 +58,29 @@ fun MenuTab(
     onOpenAttachments: () -> Unit,
     onOpenCompanion: () -> Unit,
     onOpenSettings: () -> Unit,
+    /** API value of the dock's configurable shortcut: that destination is already one tap away. */
+    dockShortcut: String = "inbox",
 ) {
     val colors = OpenMonetisTheme.colors
+    fun inDock(destination: String) = dockShortcut == destination
     val user = snapshot.session?.user
     val instance = snapshot.instanceConfig
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // User profile header card -> quick entry to Settings
         item(key = "menu_profile") {
             OpenMonetisSurfaceCard(
                 modifier = Modifier.clickable(onClick = onOpenSettings),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     OpenMonetisPersonAvatar(
                         name = user?.name ?: "OpenMonetis",
@@ -112,150 +116,66 @@ fun MenuTab(
             }
         }
 
-        // Finanças — exact Lucide icons matching Dock and Web
-        item(key = "menu_finance") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MenuSectionHeader("Finanças")
-                OpenMonetisSurfaceCard(contentPadding = PaddingValues(0.dp)) {
-                    MenuLinkRow(
-                        icon = LucideIcons.ArrowLeftRight,
-                        title = "Lançamentos",
-                        subtitle = "Registre e gerencie suas transações",
-                        onClick = { onNavigateToTab(MainTab.TRANSACTIONS) },
-                    )
-                    MenuDivider()
-                    MenuLinkRow(
-                        icon = LucideIcons.Inbox,
-                        title = "Caixa de entrada",
-                        subtitle = "Revise as capturas do Companion",
-                        badgeText = if (inboxPendingCount > 0) "$inboxPendingCount" else null,
-                        onClick = { onNavigateToTab(MainTab.INBOX) },
-                    )
-                    MenuDivider()
-                    MenuLinkRow(
-                        icon = LucideIcons.CreditCard,
-                        title = "Cartões",
-                        subtitle = "Faturas, limites e compras no crédito",
-                        onClick = { onOpenWalletSection(WalletSection.CARDS) },
-                    )
-                    MenuDivider()
-                    MenuLinkRow(
-                        icon = LucideIcons.Landmark,
-                        title = "Contas",
-                        subtitle = "Saldos, extratos e contas financeiras",
-                        onClick = { onOpenWalletSection(WalletSection.ACCOUNTS) },
-                    )
+        // Lançamentos and Carteira (accounts + cards) always live in the dock, so the menu only
+        // keeps the Inbox here, when it is not the dock shortcut.
+        if (!inDock("inbox")) {
+            item(key = "menu_finance") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MenuSectionHeader("Finanças")
+                    OpenMonetisSurfaceCard(contentPadding = PaddingValues(0.dp)) {
+                        MenuLinkRow(
+                            icon = LucideIcons.Inbox,
+                            title = "Caixa de entrada",
+                            subtitle = "Revise as capturas do Companion",
+                            badgeText = if (inboxPendingCount > 0) "$inboxPendingCount" else null,
+                            onClick = { onNavigateToTab(MainTab.INBOX) },
+                        )
+                    }
                 }
             }
         }
 
-        // Planejamento financeiro
-        item(key = "menu_planning") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MenuSectionHeader("Planejamento")
-                OpenMonetisSurfaceCard(contentPadding = PaddingValues(0.dp)) {
-                    MenuLinkRow(
-                        icon = LucideIcons.Target,
-                        title = "Orçamentos",
-                        subtitle = "Limites mensais por categoria",
-                        onClick = onOpenBudgets,
-                    )
-                    MenuDivider()
-                    MenuLinkRow(
-                        icon = LucideIcons.Goal,
-                        title = "Metas",
-                        subtitle = "Objetivos, prazos e aportes",
-                        onClick = onOpenGoals,
-                    )
-                    MenuDivider()
-                    MenuLinkRow(
-                        icon = LucideIcons.ReceiptText,
-                        title = "Dívidas",
-                        subtitle = "Dívidas, acordos e pagamentos",
-                        onClick = onOpenDebts,
-                    )
-                }
-            }
-        }
+        // Planejamento financeiro (the dock shortcut, if any of these, is left out)
+        menuSection(
+            key = "menu_planning",
+            header = "Planejamento",
+            entries = listOfNotNull(
+                MenuEntry(LucideIcons.Target, "Orçamentos", "Limites mensais por categoria", onOpenBudgets)
+                    .takeUnless { inDock("budgets") },
+                MenuEntry(LucideIcons.Goal, "Metas", "Objetivos, prazos e aportes", onOpenGoals)
+                    .takeUnless { inDock("goals") },
+                MenuEntry(LucideIcons.ReceiptText, "Dívidas", "Dívidas, acordos e pagamentos", onOpenDebts),
+            ),
+        )
 
         // Relatórios (read-only analyses computed by the API, as in the web's "Relatórios" menu)
-        item(key = "menu_reports") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MenuSectionHeader("Relatórios")
-                OpenMonetisSurfaceCard(contentPadding = PaddingValues(0.dp)) {
-                    MenuLinkRow(
-                        icon = LucideIcons.FileChartColumn,
-                        title = "Evolução por categoria",
-                        subtitle = "Gastos e receitas mês a mês",
-                        onClick = onOpenCategoryTrendsReport,
-                    )
-                    MenuDivider()
-                    MenuLinkRow(
-                        icon = LucideIcons.Gauge,
-                        title = "Compromissos futuros",
-                        subtitle = "Quanto da renda já está comprometido",
-                        onClick = onOpenCommitmentsReport,
-                    )
-                    MenuDivider()
-                    MenuLinkRow(
-                        icon = LucideIcons.CalendarClock,
-                        title = "Despesas parceladas",
-                        subtitle = "Acompanhe compras parceladas",
-                        onClick = onOpenInstallmentsReport,
-                    )
-                    MenuDivider()
-                    MenuLinkRow(
-                        icon = LucideIcons.RefreshCw,
-                        title = "Despesas recorrentes",
-                        subtitle = "Receitas e despesas que se repetem",
-                        onClick = onOpenRecurringReport,
-                    )
-                }
-            }
-        }
+        menuSection(
+            key = "menu_reports",
+            header = "Relatórios",
+            entries = listOf(
+                MenuEntry(LucideIcons.FileChartColumn, "Evolução por categoria", "Gastos e receitas mês a mês", onOpenCategoryTrendsReport),
+                MenuEntry(LucideIcons.Gauge, "Compromissos futuros", "Quanto da renda já está comprometido", onOpenCommitmentsReport),
+                MenuEntry(LucideIcons.CalendarClock, "Despesas parceladas", "Acompanhe compras parceladas", onOpenInstallmentsReport),
+                MenuEntry(LucideIcons.RefreshCw, "Despesas recorrentes", "Receitas e despesas que se repetem", onOpenRecurringReport),
+            ),
+        )
 
         // Organização (matching OpenMonetis Web/PWA navigation)
-        item(key = "menu_organization") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MenuSectionHeader("Organização")
-                OpenMonetisSurfaceCard(contentPadding = PaddingValues(0.dp)) {
-                    MenuLinkRow(
-                        icon = LucideIcons.Users,
-                        title = "Pessoas",
-                        subtitle = "Quem participa dos lançamentos",
-                        onClick = onOpenPeople,
-                    )
-                    MenuDivider()
-                    MenuLinkRow(
-                        icon = LucideIcons.Tags,
-                        title = "Categorias",
-                        subtitle = "Classificação de receitas e despesas",
-                        onClick = onOpenCategories,
-                    )
-                    MenuDivider()
-                    MenuLinkRow(
-                        icon = LucideIcons.Tag,
-                        title = "Etiquetas",
-                        subtitle = "Assuntos e projetos dos lançamentos",
-                        onClick = onOpenTags,
-                    )
-                    MenuDivider()
-                    MenuLinkRow(
-                        icon = LucideIcons.NotebookText,
-                        title = "Anotações",
-                        subtitle = "Notas de texto e listas de tarefas",
-                        onClick = onOpenNotes,
-                    )
-                    MenuDivider()
-                    MenuLinkRow(
-                        icon = LucideIcons.Paperclip,
-                        title = "Anexos",
-                        subtitle = "Comprovantes e documentos",
-                        onClick = onOpenAttachments,
-                    )
-                }
-            }
-        }
+        menuSection(
+            key = "menu_organization",
+            header = "Organização",
+            entries = listOfNotNull(
+                MenuEntry(LucideIcons.Users, "Pessoas", "Quem participa dos lançamentos", onOpenPeople)
+                    .takeUnless { inDock("people") },
+                MenuEntry(LucideIcons.Tags, "Categorias", "Classificação de receitas e despesas", onOpenCategories)
+                    .takeUnless { inDock("categories") },
+                MenuEntry(LucideIcons.Tag, "Etiquetas", "Assuntos e projetos dos lançamentos", onOpenTags),
+                MenuEntry(LucideIcons.NotebookText, "Anotações", "Notas de texto e listas de tarefas", onOpenNotes)
+                    .takeUnless { inDock("notes") },
+                MenuEntry(LucideIcons.Paperclip, "Anexos", "Comprovantes e documentos", onOpenAttachments)
+                    .takeUnless { inDock("attachments") },
+            ),
+        )
 
         // Aplicativo
         item(key = "menu_app") {
@@ -281,6 +201,33 @@ fun MenuTab(
     }
 }
 
+private data class MenuEntry(
+    val icon: ImageVector,
+    val title: String,
+    val subtitle: String,
+    val onClick: () -> Unit,
+)
+
+private fun LazyListScope.menuSection(key: String, header: String, entries: List<MenuEntry>) {
+    if (entries.isEmpty()) return
+    item(key = key) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MenuSectionHeader(header)
+            OpenMonetisSurfaceCard(contentPadding = PaddingValues(0.dp)) {
+                entries.forEachIndexed { index, entry ->
+                    if (index > 0) MenuDivider()
+                    MenuLinkRow(
+                        icon = entry.icon,
+                        title = entry.title,
+                        subtitle = entry.subtitle,
+                        onClick = entry.onClick,
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun MenuSectionHeader(text: String) {
     Text(
@@ -290,7 +237,7 @@ private fun MenuSectionHeader(text: String) {
             letterSpacing = 0.8.sp,
         ),
         color = OpenMonetisTheme.colors.mutedForeground,
-        modifier = Modifier.padding(start = 6.dp),
+        modifier = Modifier.padding(start = 8.dp),
     )
 }
 
@@ -315,9 +262,9 @@ private fun MenuLinkRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Icon(
             imageVector = icon,
@@ -351,7 +298,7 @@ private fun MenuLinkRow(
                 modifier = Modifier
                     .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
                     .background(colors.brand)
-                    .padding(horizontal = 9.dp, vertical = 3.dp),
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
             ) {
                 Text(
                     text = badgeText,

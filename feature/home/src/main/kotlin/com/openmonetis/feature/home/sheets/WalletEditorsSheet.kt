@@ -144,7 +144,7 @@ fun AccountEditorSheetContent(
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             OpenMonetisBrandLogo(
                 logo = selectedLogo,
@@ -206,7 +206,7 @@ fun AccountEditorSheetContent(
 
         OpenMonetisSurfaceCard(
             containerColor = colors.background,
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         ) {
             EditorSwitchRow(
                 title = "Excluir do saldo total",
@@ -368,7 +368,7 @@ fun CardEditorSheetContent(
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             OpenMonetisBrandLogo(
                 logo = selectedLogo,
@@ -525,7 +525,7 @@ fun CardEditorSheetContent(
         if (isEditing) {
             OpenMonetisSurfaceCard(
                 containerColor = colors.background,
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 EditorSwitchRow(
                     title = "Cartão ativo",
@@ -688,7 +688,7 @@ private fun LogoPickerField(
             .background(colors.background)
             .border(width = 1.dp, color = colors.border, shape = shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -799,7 +799,7 @@ private fun LogoPickerModalSheet(
                 )
                 IconButton(
                     onClick = onDismiss,
-                    modifier = Modifier.size(34.dp),
+                    modifier = Modifier.size(44.dp),
                 ) {
                     Icon(
                         imageVector = LucideIcons.X,
@@ -827,7 +827,7 @@ private fun LogoPickerModalSheet(
                     {
                         IconButton(
                             onClick = { searchText = "" },
-                            modifier = Modifier.size(32.dp),
+                            modifier = Modifier.size(44.dp),
                         ) {
                             Icon(
                                 imageVector = LucideIcons.X,
@@ -1014,7 +1014,7 @@ private fun LogoGridTile(
                 },
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
     ) {
         if (selected) {
             SelectedLogoCheckBadge(modifier = Modifier.align(Alignment.TopEnd))
@@ -1024,7 +1024,7 @@ private fun LogoGridTile(
                 .fillMaxWidth()
                 .align(Alignment.Center),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             OpenMonetisBrandLogo(
                 logo = logoPath,
@@ -1069,7 +1069,7 @@ private fun EmptyLogoGridTile(
                 },
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
     ) {
         if (selected) {
             SelectedLogoCheckBadge(modifier = Modifier.align(Alignment.TopEnd))
@@ -1079,7 +1079,7 @@ private fun EmptyLogoGridTile(
                 .fillMaxWidth()
                 .align(Alignment.Center),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Box(
                 modifier = Modifier
@@ -1145,7 +1145,7 @@ private fun EditorOptionChip(
                 shape = RoundedCornerShape(OpenMonetisRadii.Pill),
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 9.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Text(
             text = label,
@@ -1169,7 +1169,7 @@ private fun EditorSwitchRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onCheckedChange(!checked) }
-            .padding(vertical = 10.dp),
+            .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

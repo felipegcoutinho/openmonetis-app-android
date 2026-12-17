@@ -31,6 +31,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.AccountBalance
+import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -52,6 +53,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import com.openmonetis.core.designsystem.components.OpenMonetisPullToRefreshBox
+import com.openmonetis.core.designsystem.components.OpenMonetisCelebrationDialog
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -128,6 +130,8 @@ data class GoalsUiState(
     val isSubmitting: Boolean = false,
     val errorMessage: String? = null,
     val feedbackMessage: String? = null,
+    /** Name of a goal that a deposit just completed: shown as a celebration, not a snackbar. */
+    val celebratedGoalName: String? = null,
 
     // Detail sheet
     val selectedGoal: GoalItem? = null,
@@ -148,6 +152,10 @@ class GoalsViewModel(
 
     fun selectStatusFilter(filter: GoalsStatusFilter) = _uiState.update { it.copy(statusFilter = filter) }
     fun clearFeedback() = _uiState.update { it.copy(feedbackMessage = null) }
+    fun clearCelebration() = _uiState.update { it.copy(celebratedGoalName = null) }
+
+    /** Goal id and its progress before a deposit, checked against the server's value after reload. */
+    private var pendingCompletionCheck: Pair<String, Double>? = null
 
     fun loadGoals() {
         viewModelScope.launch {
@@ -162,6 +170,11 @@ class GoalsViewModel(
             }
 
             val error = goalsRes.error
+            // Progress comes from the API: celebrate only when its own figure crosses 100%.
+            val completedGoal = pendingCompletionCheck?.let { (goalId, _) ->
+                goalsRes.data?.firstOrNull { it.id == goalId && it.progressPercentage >= 100.0 }
+            }
+            if (goalsRes.data != null) pendingCompletionCheck = null
             _uiState.update { state ->
                 val updatedGoals = goalsRes.data ?: state.goals
                 val updatedSelected = state.selectedGoal?.let { cur ->
@@ -169,6 +182,7 @@ class GoalsViewModel(
                 }
                 state.copy(
                     goals = updatedGoals,
+                    celebratedGoalName = completedGoal?.name ?: state.celebratedGoalName,
                     accounts = accounts.ifEmpty { state.accounts },
                     selectedGoal = updatedSelected,
                     isLoading = false,
@@ -278,8 +292,12 @@ class GoalsViewModel(
     fun addContribution(goalId: String, payload: CreateGoalContributionPayload, onDone: () -> Unit) {
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmitting = true) }
+            val progressBefore = _uiState.value.goals.firstOrNull { it.id == goalId }?.progressPercentage
             when (val result = planningRepository.createGoalContribution(goalId, payload)) {
                 is AppResult.Success -> {
+                    if (payload.movement != "withdrawal" && progressBefore != null && progressBefore < 100.0) {
+                        pendingCompletionCheck = goalId to progressBefore
+                    }
                     _uiState.update {
                         it.copy(
                             isSubmitting = false,
@@ -344,6 +362,15 @@ fun GoalsScreen(
         }
     }
 
+    uiState.celebratedGoalName?.let { goalName ->
+        OpenMonetisCelebrationDialog(
+            title = "Meta atingida!",
+            message = "Você completou \"$goalName\". Cada aporte contou.",
+            icon = Icons.Outlined.EmojiEvents,
+            onDismiss = viewModel::clearCelebration,
+        )
+    }
+
     val filteredGoals = remember(uiState.goals, uiState.statusFilter) {
         uiState.goals.filter { it.status == uiState.statusFilter.apiValue }
     }
@@ -380,7 +407,7 @@ fun GoalsScreen(
                     end = 16.dp,
                     bottom = navBottom + 96.dp + extraBottomPadding,
                 ),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 item(key = "goals_status_segment") {
                     Row(
@@ -404,7 +431,7 @@ fun GoalsScreen(
                                         if (selected) Modifier.border(1.dp, colors.border, RoundedCornerShape(innerRadius)) else Modifier,
                                     )
                                     .clickable { viewModel.selectStatusFilter(filter) }
-                                    .padding(vertical = 10.dp),
+                                    .padding(vertical = 12.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
@@ -422,7 +449,7 @@ fun GoalsScreen(
                 if (uiState.statusFilter == GoalsStatusFilter.ACTIVE && activeGoals.isNotEmpty()) {
                     item(key = "goals_summary") {
                         val overallFraction = if (totalTarget > 0.004) (totalCurrent / totalTarget).toFloat().coerceIn(0f, 1f) else 0f
-                        OpenMonetisSurfaceCard(contentPadding = PaddingValues(18.dp)) {
+                        OpenMonetisSurfaceCard(contentPadding = PaddingValues(16.dp)) {
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -433,7 +460,7 @@ fun GoalsScreen(
                                         Text("Acumulado em metas ativas", style = MaterialTheme.typography.labelMedium, color = colors.mutedForeground)
                                         OpenMonetisMoneyText(
                                             amount = totalCurrent,
-                                            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, fontWeight = FontWeight.Bold),
+                                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                                             color = colors.foreground,
                                             hideValues = hideValues,
                                             animateChanges = false,
@@ -443,7 +470,7 @@ fun GoalsScreen(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
                                             .background(colors.brand.copy(alpha = 0.14f))
-                                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                                            .padding(horizontal = 12.dp, vertical = 4.dp),
                                     ) {
                                         Text(
                                             text = "${(overallFraction * 100).toInt()}%",
@@ -640,11 +667,11 @@ private fun GoalCard(
         modifier = Modifier.clickable(onClick = onClick),
         contentPadding = PaddingValues(16.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (goal.trackingType == "account") {
                     OpenMonetisBrandLogo(
@@ -687,7 +714,7 @@ private fun GoalCard(
                     modifier = Modifier
                         .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
                         .background(fillColor.copy(alpha = 0.14f))
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                 ) {
                     Text(
                         text = "${goal.progressPercentage.toInt()}%",
@@ -873,7 +900,7 @@ private fun GoalDetailSheetContent(
             )
         }
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (goal.status == "active") {
                 OpenMonetisSecondaryButton(
                     text = "Concluir",
@@ -924,9 +951,9 @@ private fun GoalDetailSheetContent(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 11.dp),
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
                                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         Text(
@@ -1070,7 +1097,7 @@ private fun GoalEditorSheetContent(
                                 .background(if (selected) colors.primary else colors.background)
                                 .border(1.dp, if (selected) colors.primary else colors.border, RoundedCornerShape(OpenMonetisRadii.Control))
                                 .clickable { trackingType = value }
-                                .padding(vertical = 11.dp),
+                                .padding(vertical = 12.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -1219,7 +1246,7 @@ private fun GoalContributionDialog(
                                 .background(if (selected) colors.primary else colors.background)
                                 .border(1.dp, if (selected) colors.primary else colors.border, RoundedCornerShape(OpenMonetisRadii.Control))
                                 .clickable { movement = value }
-                                .padding(vertical = 10.dp),
+                                .padding(vertical = 12.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(

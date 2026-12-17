@@ -122,7 +122,7 @@ internal fun SettingsHubContent(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     OpenMonetisPersonAvatar(
                         name = user?.name ?: "OpenMonetis",
@@ -152,7 +152,7 @@ internal fun SettingsHubContent(
                         Spacer(modifier = Modifier.height(2.dp))
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Box(
                                 modifier = Modifier
@@ -323,7 +323,7 @@ internal fun SettingsHubContent(
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text(
                     text = "Cloudflare Access",
@@ -460,9 +460,9 @@ internal fun SettingsHubRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Icon(
             imageVector = icon,
@@ -509,9 +509,9 @@ internal fun SettingsStaticRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Icon(
             imageVector = icon,
@@ -573,7 +573,7 @@ internal fun SettingsSectionBlock(
 ) {
     val colors = OpenMonetisTheme.colors
     OpenMonetisSurfaceCard(contentPadding = PaddingValues(16.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -660,8 +660,8 @@ internal fun <T> SettingsSegmentedControl(
             .fillMaxWidth()
             .clip(RoundedCornerShape(OpenMonetisRadii.Control))
             .background(colors.secondary)
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         options.forEach { (value, label) ->
             val isSelected = value == selected
@@ -678,7 +678,7 @@ internal fun <T> SettingsSegmentedControl(
                         },
                     )
                     .clickable(enabled = enabled) { onSelected(value) }
-                    .padding(vertical = 9.dp),
+                    .padding(vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -716,7 +716,7 @@ internal fun SettingsPickerField(
     val colors = OpenMonetisTheme.colors
     val shape = RoundedCornerShape(OpenMonetisRadii.Control)
 
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
@@ -731,7 +731,7 @@ internal fun SettingsPickerField(
                 .clickable(enabled = enabled, onClick = onClick)
                 .padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (!logoPath.isNullOrBlank() && fallbackIcon != null) {
                 OpenMonetisBrandLogo(
@@ -796,7 +796,7 @@ internal fun <T> SettingsChoiceModalSheet(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -808,7 +808,7 @@ internal fun <T> SettingsChoiceModalSheet(
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = colors.foreground,
                 )
-                IconButton(onClick = onDismiss, modifier = Modifier.size(34.dp)) {
+                IconButton(onClick = onDismiss, modifier = Modifier.size(44.dp)) {
                     Icon(
                         imageVector = LucideIcons.X,
                         contentDescription = "Fechar",
@@ -1063,7 +1063,7 @@ internal fun SettingsChangelogSection(
                                             colors.muted
                                         },
                                     )
-                                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                                    .padding(horizontal = 12.dp, vertical = 4.dp),
                             ) {
                                 Text(
                                     text = badgeLabel,
@@ -1095,11 +1095,11 @@ internal fun SettingsChangelogSection(
                                 section.items.forEach { entry ->
                                     Row(
                                         verticalAlignment = Alignment.Top,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .padding(top = 7.dp)
+                                                .padding(top = 8.dp)
                                                 .size(5.dp)
                                                 .clip(CircleShape)
                                                 .background(colors.brandStrong),

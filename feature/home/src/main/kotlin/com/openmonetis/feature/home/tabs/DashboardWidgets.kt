@@ -107,7 +107,7 @@ internal fun DashboardWidgetCard(
     val colors = OpenMonetisTheme.colors
     OpenMonetisSurfaceCard(
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -120,10 +120,7 @@ internal fun DashboardWidgetCard(
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = colors.foreground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -276,7 +273,7 @@ internal fun BillsDashboardWidget(
                     modifier = Modifier
                         .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
                         .background(colors.destructive.copy(alpha = if (colors.isDark) 0.20f else 0.12f))
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
                 ) {
                     Text(
                         text = "${bills.overdueCount} vencida(s)",
@@ -317,7 +314,7 @@ internal fun BillsDashboardWidget(
                             )
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Text(
                                     text = "Vence ${MoneyFormatter.formatCompactDatePtBr(bill.dueDate)}",
@@ -640,7 +637,7 @@ internal fun HistoryChartDashboardWidget(
 
 @Composable
 private fun LegendDot(label: String, color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(color))
         Text(label, style = MaterialTheme.typography.labelMedium, color = OpenMonetisTheme.colors.mutedForeground)
     }
@@ -658,7 +655,7 @@ private fun VerticalTickLegendMetric(
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
             modifier = Modifier
@@ -809,7 +806,7 @@ internal fun BudgetsDashboardWidget(
         if (overview.items.isNotEmpty()) {
             HorizontalDivider(color = colors.border)
             val topItems = remember(overview.items) { overview.items.sortedByDescending { it.usagePercentage }.take(4) }
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 topItems.forEach { item ->
                     val frac = (item.usagePercentage / 100.0).toFloat().coerceIn(0f, 1f)
                     val (statusText, statusColor) = when (item.status) {
@@ -828,7 +825,7 @@ internal fun BudgetsDashboardWidget(
                                 }
                             }
                             .padding(vertical = 2.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -994,7 +991,7 @@ internal fun BudgetRuleDashboardWidget(
                     }
                 }
                 if (idx < bucketVisuals.lastIndex) {
-                    HorizontalDivider(modifier = Modifier.padding(start = 22.dp), color = colors.border)
+                    HorizontalDivider(modifier = Modifier.padding(start = 24.dp), color = colors.border)
                 }
             }
         }
@@ -1052,7 +1049,7 @@ internal fun GoalsDashboardWidget(
 
         HorizontalDivider(color = colors.border)
 
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             activeGoals.forEach { goal ->
                 val frac = (goal.progressPercentage / 100.0).toFloat().coerceIn(0f, 1f)
                 val pctInt = goal.progressPercentage.toInt()
@@ -1161,7 +1158,7 @@ internal fun RecurringExpensesDashboardWidget(
                 modifier = Modifier
                     .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
                     .background(colors.secondary)
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
             ) {
                 Text(
                     text = "${items.size} fixa(s)",
@@ -1235,7 +1232,7 @@ internal fun PeopleExpensesDashboardWidget(
         actionLabel = "Pessoas",
         onAction = onOpenPeople,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             peopleExpenses.items.take(5).forEach { person ->
                 val frac = (person.percentage / 100.0).toFloat().coerceIn(0f, 1f)
                 Column(
@@ -1317,7 +1314,7 @@ internal fun DistributionDashboardWidget(
             sorted.chunked(2).forEach { pair ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     pair.forEach { slice ->
                         val idx = sorted.indexOf(slice)
@@ -1387,7 +1384,7 @@ internal fun InboxDashboardWidget(
                     modifier = Modifier
                         .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
                         .background(colors.brand)
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
                 ) {
                     Text(
                         text = "$pendingCount",
@@ -1495,7 +1492,7 @@ internal fun DashboardWidgetPreferencesSheet(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
-            .padding(horizontal = 22.dp, vertical = 10.dp),
+            .padding(horizontal = 24.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Widgets do Início", style = MaterialTheme.typography.headlineSmall, color = colors.foreground)
@@ -1511,9 +1508,9 @@ internal fun DashboardWidgetPreferencesSheet(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(widgetLabelPtBr(id), style = MaterialTheme.typography.titleSmall, color = colors.foreground)

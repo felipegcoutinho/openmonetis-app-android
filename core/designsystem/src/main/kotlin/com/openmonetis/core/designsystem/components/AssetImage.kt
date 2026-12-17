@@ -396,7 +396,7 @@ fun OpenMonetisTransactionSubline(
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (cleanPrefix != null) {
             Text(

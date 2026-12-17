@@ -56,6 +56,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import com.openmonetis.core.designsystem.components.OpenMonetisPullToRefreshBox
+import com.openmonetis.core.designsystem.components.OpenMonetisCelebrationDialog
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -147,6 +148,8 @@ data class DebtsUiState(
     val isSubmitting: Boolean = false,
     val errorMessage: String? = null,
     val feedbackMessage: String? = null,
+    /** Name of a debt the last payment paid off: shown as a celebration, not a snackbar. */
+    val paidOffDebtName: String? = null,
 )
 
 class DebtsViewModel(
@@ -161,6 +164,7 @@ class DebtsViewModel(
     }
 
     fun selectFilter(tab: DebtsFilterTab) = _uiState.update { it.copy(filterTab = tab) }
+    fun clearPaidOff() = _uiState.update { it.copy(paidOffDebtName = null) }
     fun clearFeedback() = _uiState.update { it.copy(feedbackMessage = null) }
 
     fun loadDebts() {
@@ -304,11 +308,15 @@ class DebtsViewModel(
             _uiState.update { it.copy(isSubmitting = true) }
             when (val result = planningRepository.createDebtPayment(debtId, payload)) {
                 is AppResult.Success -> {
+                    // The API marks the debt "paid" once settled: that is the moment to celebrate.
+                    val wasPaid = _uiState.value.selectedDebt?.takeIf { it.id == debtId }?.status == "paid"
+                    val paidOff = result.data.status == "paid" && !wasPaid
                     _uiState.update {
                         it.copy(
                             isSubmitting = false,
                             selectedDebt = result.data,
-                            feedbackMessage = "Pagamento registrado.",
+                            feedbackMessage = if (paidOff) null else "Pagamento registrado.",
+                            paidOffDebtName = if (paidOff) result.data.name else it.paidOffDebtName,
                         )
                     }
                     loadDebts()
@@ -350,11 +358,15 @@ class DebtsViewModel(
             _uiState.update { it.copy(isSubmitting = true) }
             when (val result = planningRepository.payDebtInstallment(debtId, number, payload)) {
                 is AppResult.Success -> {
+                    // The API marks the debt "paid" once settled: that is the moment to celebrate.
+                    val wasPaid = _uiState.value.selectedDebt?.takeIf { it.id == debtId }?.status == "paid"
+                    val paidOff = result.data.status == "paid" && !wasPaid
                     _uiState.update {
                         it.copy(
                             isSubmitting = false,
                             selectedDebt = result.data,
-                            feedbackMessage = "Parcela paga.",
+                            feedbackMessage = if (paidOff) null else "Parcela paga.",
+                            paidOffDebtName = if (paidOff) result.data.name else it.paidOffDebtName,
                         )
                     }
                     loadDebts()
@@ -417,6 +429,14 @@ fun DebtsScreen(
         }
     }
 
+    uiState.paidOffDebtName?.let { debtName ->
+        OpenMonetisCelebrationDialog(
+            title = "Dívida quitada!",
+            message = "\"$debtName\" está paga. Um compromisso a menos no seu mês.",
+            onDismiss = viewModel::clearPaidOff,
+        )
+    }
+
     val allDebts = uiState.snapshot?.items.orEmpty()
     val openDebts = remember(allDebts) { allDebts.filter { it.status != "paid" } }
     val paidDebts = remember(allDebts) { allDebts.filter { it.status == "paid" } }
@@ -451,7 +471,7 @@ fun DebtsScreen(
                     end = 16.dp,
                     bottom = navBottom + 96.dp + extraBottomPadding,
                 ),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 item(key = "debts_filter") {
                     Row(
@@ -477,7 +497,7 @@ fun DebtsScreen(
                                         if (selected) Modifier.border(1.dp, colors.border, RoundedCornerShape(innerRadius)) else Modifier,
                                     )
                                     .clickable { viewModel.selectFilter(tab) }
-                                    .padding(vertical = 10.dp),
+                                    .padding(vertical = 12.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
@@ -493,7 +513,7 @@ fun DebtsScreen(
                 val totals = uiState.snapshot?.totals
                 if (totals != null && allDebts.isNotEmpty()) {
                     item(key = "debts_totals_card") {
-                        OpenMonetisSurfaceCard(contentPadding = PaddingValues(18.dp)) {
+                        OpenMonetisSurfaceCard(contentPadding = PaddingValues(16.dp)) {
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -514,7 +534,7 @@ fun DebtsScreen(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
                                             .background(colors.secondary)
-                                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                                            .padding(horizontal = 12.dp, vertical = 4.dp),
                                     ) {
                                         Text(
                                             text = "${totals.activeCount} ativa(s)",
@@ -720,7 +740,7 @@ private fun DebtListCard(
         modifier = Modifier.clickable(onClick = onClick),
         contentPadding = PaddingValues(16.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -756,7 +776,7 @@ private fun DebtListCard(
                     modifier = Modifier
                         .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
                         .background(statusColor.copy(alpha = 0.14f))
-                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                 ) {
                     Text(
                         text = statusLabel,
@@ -914,7 +934,7 @@ private fun DebtDetailSheetContent(
                     leadingIcon = Icons.Outlined.Payments,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OpenMonetisSecondaryButton(
                         text = "Atualizar saldo",
                         onClick = { showBalanceDialog = true },
@@ -946,9 +966,9 @@ private fun DebtDetailSheetContent(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 11.dp),
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
@@ -1008,7 +1028,7 @@ private fun DebtDetailSheetContent(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
@@ -1386,7 +1406,7 @@ private fun DebtPaymentDialog(
                 if (accounts.isEmpty()) {
                     Text("Cadastre uma conta primeiro.", style = MaterialTheme.typography.bodySmall, color = colors.destructive)
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Conta pagadora", style = MaterialTheme.typography.labelLarge, color = colors.foreground)
                         Row(
                             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -1400,9 +1420,9 @@ private fun DebtPaymentDialog(
                                         .background(if (selected) colors.primary.copy(alpha = 0.14f) else colors.background)
                                         .border(1.dp, if (selected) colors.primary else colors.border, RoundedCornerShape(OpenMonetisRadii.Pill))
                                         .clickable { selectedAccountId = acc.id }
-                                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     OpenMonetisBrandLogo(logo = acc.logo, fallbackIcon = Icons.Outlined.AccountBalance, size = 18.dp)
                                     Text(acc.name, style = MaterialTheme.typography.labelMedium, color = colors.foreground)
@@ -1412,11 +1432,11 @@ private fun DebtPaymentDialog(
                     }
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Meio de pagamento", style = MaterialTheme.typography.labelLarge, color = colors.foreground)
                     Row(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         DEBT_PAYMENT_METHOD_OPTIONS.forEach { (value, label) ->
                             val selected = paymentMethod == value
@@ -1426,7 +1446,7 @@ private fun DebtPaymentDialog(
                                     .background(if (selected) colors.primary else colors.background)
                                     .border(1.dp, if (selected) colors.primary else colors.border, RoundedCornerShape(OpenMonetisRadii.Pill))
                                     .clickable { paymentMethod = value }
-                                    .padding(horizontal = 11.dp, vertical = 7.dp),
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
                             ) {
                                 Text(label, style = MaterialTheme.typography.labelSmall, color = if (selected) colors.primaryForeground else colors.foreground)
                             }

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -24,11 +23,9 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -63,11 +60,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.openmonetis.core.designsystem.components.BannerTone
 import com.openmonetis.core.designsystem.components.LucideIcons
+import com.openmonetis.core.designsystem.components.OpenMonetisEmptyState
 import com.openmonetis.core.designsystem.components.OpenMonetisGlassTopBar
 import com.openmonetis.core.designsystem.components.OpenMonetisMoneyText
 import com.openmonetis.core.designsystem.components.OpenMonetisOfflinePill
 import com.openmonetis.core.designsystem.components.OpenMonetisPullToRefreshBox
-import com.openmonetis.core.designsystem.components.OpenMonetisSecondaryButton
 import com.openmonetis.core.designsystem.components.OpenMonetisStatusBanner
 import com.openmonetis.core.designsystem.components.OpenMonetisSurfaceCard
 import com.openmonetis.core.designsystem.theme.OpenMonetisRadii
@@ -160,7 +157,7 @@ internal fun ReportScaffold(
                         }
                     }
                     !hasData && errorMessage != null -> item(key = "report_error") {
-                        ReportEmptyState(
+                        OpenMonetisEmptyState(
                             icon = LucideIcons.TriangleAlert,
                             title = "Não foi possível carregar o relatório",
                             message = errorMessage,
@@ -535,7 +532,7 @@ internal fun ReportEmptyList(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
-    ReportEmptyState(
+    OpenMonetisEmptyState(
         icon = LucideIcons.Search,
         title = title,
         message = message,
@@ -566,70 +563,4 @@ internal fun ReportDetailText(text: String, color: Color = OpenMonetisTheme.colo
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
-}
-
-/**
- * Empty state that says what is missing and, when there is one, offers the action that fixes it.
- * Local to the reports so they do not depend on a shared component.
- */
-@Composable
-private fun ReportEmptyState(
-    icon: ImageVector,
-    title: String,
-    modifier: Modifier = Modifier,
-    message: String? = null,
-    actionLabel: String? = null,
-    actionIcon: ImageVector? = null,
-    onAction: (() -> Unit)? = null,
-) {
-    val colors = OpenMonetisTheme.colors
-    OpenMonetisSurfaceCard(
-        modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 32.dp),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(colors.brand.copy(alpha = if (colors.isDark) 0.16f else 0.12f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = colors.brandStrong,
-                    modifier = Modifier.size(28.dp),
-                )
-            }
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.foreground,
-                textAlign = TextAlign.Center,
-            )
-            if (!message.isNullOrBlank()) {
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.mutedForeground,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            if (actionLabel != null && onAction != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                OpenMonetisSecondaryButton(
-                    text = actionLabel,
-                    onClick = onAction,
-                    leadingIcon = actionIcon,
-                    modifier = Modifier.widthIn(min = 200.dp),
-                )
-            }
-        }
-    }
 }

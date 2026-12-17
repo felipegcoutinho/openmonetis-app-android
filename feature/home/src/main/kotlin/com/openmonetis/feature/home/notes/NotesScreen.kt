@@ -145,7 +145,7 @@ fun NotesScreen(
                     end = 16.dp,
                     bottom = navBottom + 100.dp + extraBottomPadding,
                 ),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 // Status toggle + Search + Kind chips
                 item(key = "notes_filters") {
@@ -174,7 +174,7 @@ fun NotesScreen(
                                             },
                                         )
                                         .clickable { viewModel.selectStatus(status) }
-                                        .padding(vertical = 10.dp),
+                                        .padding(vertical = 12.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
@@ -231,7 +231,7 @@ fun NotesScreen(
                                             shape = RoundedCornerShape(OpenMonetisRadii.Pill),
                                         )
                                         .clickable { viewModel.selectKind(kind) }
-                                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                                        .padding(horizontal = 16.dp, vertical = 8.dp),
                                 ) {
                                     Text(
                                         text = kind.label,
@@ -407,7 +407,7 @@ private fun NoteCard(
 
     OpenMonetisSurfaceCard(
         modifier = Modifier.clickable(onClick = onClick),
-        contentPadding = PaddingValues(18.dp),
+        contentPadding = PaddingValues(16.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -418,7 +418,7 @@ private fun NoteCard(
                 "task" -> {
                     IconButton(
                         onClick = onToggleTask,
-                        modifier = Modifier.size(34.dp),
+                        modifier = Modifier.size(44.dp),
                     ) {
                         Icon(
                             imageVector = if (note.isCompleted) Icons.Outlined.CheckBox else Icons.Outlined.CheckBoxOutlineBlank,
@@ -541,7 +541,7 @@ private fun NoteCard(
                             .clickable { onToggleChecklistItem(item.id, item.isCompleted) }
                             .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Icon(
                             imageVector = if (item.isCompleted) Icons.Outlined.CheckBox else Icons.Outlined.CheckBoxOutlineBlank,
@@ -611,8 +611,8 @@ internal fun NoteEditorSheetContent(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
-            .padding(horizontal = 22.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = 24.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
             text = if (editingNote == null) "Nova anotação" else "Editar anotação",
@@ -646,7 +646,7 @@ internal fun NoteEditorSheetContent(
                                 kind = value
                                 localError = null
                             }
-                            .padding(vertical = 10.dp, horizontal = 8.dp),
+                            .padding(vertical = 12.dp, horizontal = 8.dp),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -807,7 +807,7 @@ internal fun NoteEditorSheetContent(
             HorizontalDivider(color = colors.border)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 OpenMonetisSecondaryButton(
                     text = if (editingNote.isArchived) "Restaurar" else "Arquivar",

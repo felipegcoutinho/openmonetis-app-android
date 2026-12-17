@@ -132,7 +132,7 @@ internal fun SettingsProfileSection(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     OpenMonetisPersonAvatar(
                         name = displayName,
@@ -181,7 +181,7 @@ internal fun SettingsProfileSection(
                 title = "Acesso",
                 description = "Resumo de como você entra no OpenMonetis.",
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -245,7 +245,7 @@ internal fun SettingsProfileSection(
                     .navigationBarsPadding()
                     .imePadding()
                     .padding(horizontal = 20.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text(
                     text = "Editar perfil",
@@ -436,7 +436,7 @@ internal fun SettingsPreferencesSection(
 
         // 4. Actions: Save + Restore Defaults
         item(key = "prefs_actions") {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OpenMonetisPrimaryButton(
                     text = "Salvar preferências",
                     enabled = hasFormChanges && !uiState.isSavingPreferences,

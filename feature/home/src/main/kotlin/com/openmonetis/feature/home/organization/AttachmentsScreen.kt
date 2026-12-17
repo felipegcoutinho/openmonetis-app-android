@@ -40,6 +40,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import com.openmonetis.core.designsystem.components.OpenMonetisPullToRefreshBox
+import com.openmonetis.core.designsystem.components.OpenMonetisEmptyState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -325,7 +326,7 @@ fun AttachmentsScreen(
                                                 shape = RoundedCornerShape(OpenMonetisRadii.Pill),
                                             )
                                             .clickable { viewModel.selectKind(kind) }
-                                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                                            .padding(horizontal = 16.dp, vertical = 8.dp),
                                     ) {
                                         Text(
                                             text = if (count > 0) "${kind.label} ($count)" else kind.label,
@@ -350,17 +351,11 @@ fun AttachmentsScreen(
                         }
                     } else if (uiState.items.isEmpty()) {
                         item(key = "att_empty") {
-                            OpenMonetisSurfaceCard(contentPadding = PaddingValues(28.dp)) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Icon(Icons.Outlined.AttachFile, contentDescription = null, tint = colors.mutedForeground, modifier = Modifier.size(34.dp))
-                                    Text("Nenhum anexo neste mês", style = MaterialTheme.typography.titleMedium, color = colors.foreground)
-                                    Text("Comprovantes enviados nos lançamentos aparecem aqui.", style = MaterialTheme.typography.bodyMedium, color = colors.mutedForeground)
-                                }
-                            }
+                            OpenMonetisEmptyState(
+                                icon = Icons.Outlined.AttachFile,
+                                title = "Nenhum anexo neste mês",
+                                message = "Anexe comprovantes ao registrar um lançamento ou compartilhe um PDF ou foto do app do banco com o OpenMonetis.",
+                            )
                         }
                     } else {
                         items(items = uiState.items, key = { it.id }) { item ->
@@ -412,7 +407,7 @@ fun AttachmentsScreen(
                                         )
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
                                             OpenMonetisPersonAvatar(
                                                 name = item.personName,
@@ -438,7 +433,7 @@ fun AttachmentsScreen(
                                         )
                                         IconButton(
                                             onClick = { pendingDelete = item },
-                                            modifier = Modifier.size(32.dp),
+                                            modifier = Modifier.size(44.dp),
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Outlined.DeleteOutline,

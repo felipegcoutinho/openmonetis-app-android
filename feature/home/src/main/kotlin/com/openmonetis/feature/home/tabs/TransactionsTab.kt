@@ -188,14 +188,14 @@ fun TransactionsTab(
                     label = periodLabel,
                     onPrevious = onPreviousMonth,
                     onNext = onNextMonth,
-                    modifier = Modifier.padding(bottom = 14.dp),
+                    modifier = Modifier.padding(bottom = 16.dp),
                 )
             }
 
             // Search & settlement filter
             item(key = "transactions_search_filter") {
                 Column(
-                    modifier = Modifier.padding(bottom = 14.dp),
+                    modifier = Modifier.padding(bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     OpenMonetisTextField(
@@ -256,9 +256,9 @@ fun TransactionsTab(
                                     },
                                 )
                                 .clickable { showFiltersSheet = true }
-                                .padding(horizontal = 14.dp, vertical = 9.dp),
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Tune,
@@ -293,7 +293,7 @@ fun TransactionsTab(
                                         },
                                     )
                                     .clickable { onSelectFilter(option) }
-                                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
                             ) {
                                 Text(
                                     text = option.label,
@@ -311,9 +311,9 @@ fun TransactionsTab(
                                     .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
                                     .background(colors.secondary)
                                     .clickable { selectionMode = true }
-                                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Checklist,
@@ -335,7 +335,7 @@ fun TransactionsTab(
                                     .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
                                     .background(colors.secondary)
                                     .clickable(onClick = onClearAllFilters)
-                                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
                             ) {
                                 Text(
                                     text = "Limpar",
@@ -353,11 +353,11 @@ fun TransactionsTab(
                     val selectedItems = settleableItems.filter { it.id in selectedIds }
                     val allSelected = selectedIds.size == settleableItems.size
                     OpenMonetisSurfaceCard(
-                        modifier = Modifier.padding(bottom = 14.dp),
+                        modifier = Modifier.padding(bottom = 16.dp),
                         containerColor = colors.secondary,
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -383,7 +383,7 @@ fun TransactionsTab(
                                                 settleableItems.map { it.id }.toSet()
                                             }
                                         }
-                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
                                 ) {
                                     Text(
                                         text = if (allSelected) "Nenhum" else "Todos",
@@ -421,7 +421,7 @@ fun TransactionsTab(
                                             selectionMode = false
                                             onSettleBatch(targets, true)
                                         }
-                                        .padding(vertical = 10.dp),
+                                        .padding(vertical = 12.dp),
                                     horizontalArrangement = Arrangement.Center,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
@@ -458,7 +458,7 @@ fun TransactionsTab(
                                             selectionMode = false
                                             onSettleBatch(targets, false)
                                         }
-                                        .padding(vertical = 10.dp),
+                                        .padding(vertical = 12.dp),
                                     horizontalArrangement = Arrangement.Center,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
@@ -494,7 +494,7 @@ fun TransactionsTab(
                 }
             } else if (items.isEmpty() && errorMessage != null) {
                 item(key = "tx_error") {
-                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         OpenMonetisStatusBanner(message = errorMessage, tone = BannerTone.ERROR)
                         OpenMonetisSecondaryButton(
                             text = "Tentar novamente",
@@ -679,7 +679,7 @@ private fun TransactionsFilterSheetContent(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
-            .padding(horizontal = 22.dp, vertical = 8.dp),
+            .padding(horizontal = 24.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(
@@ -764,9 +764,9 @@ private fun TransactionsFilterSheetContent(
         }
 
         // Flags extras (Divididos / Com anexo)
-        OpenMonetisSurfaceCard(containerColor = colors.background, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+        OpenMonetisSurfaceCard(containerColor = colors.background, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -782,7 +782,7 @@ private fun TransactionsFilterSheetContent(
             }
             HorizontalDivider(color = colors.border)
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -828,7 +828,7 @@ private fun FilterOptionPill(
                 },
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 9.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Text(
             text = label,
@@ -890,7 +890,7 @@ fun TransactionListRow(
                 onClick = onClick,
                 onLongClick = onLongClick,
             )
-            .padding(horizontal = 14.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

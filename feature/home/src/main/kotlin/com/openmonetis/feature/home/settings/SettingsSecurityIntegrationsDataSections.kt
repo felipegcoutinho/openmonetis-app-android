@@ -202,7 +202,7 @@ internal fun SettingsSecuritySection(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(OpenMonetisRadii.Control))
                                 .background(colors.background)
-                                .padding(14.dp),
+                                .padding(16.dp),
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
@@ -248,7 +248,7 @@ internal fun SettingsSecuritySection(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(OpenMonetisRadii.Control))
                             .border(1.dp, colors.border, RoundedCornerShape(OpenMonetisRadii.Control))
-                            .padding(14.dp),
+                            .padding(16.dp),
                     ) {
                         Text(
                             text = "Nenhuma chave de acesso cadastrada. Para adicionar novas chaves WebAuthn, use Ajustes > Segurança na web.",
@@ -265,7 +265,7 @@ internal fun SettingsSecuritySection(
                                     .clip(RoundedCornerShape(OpenMonetisRadii.Control))
                                     .background(colors.background)
                                     .border(1.dp, colors.border, RoundedCornerShape(OpenMonetisRadii.Control))
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    .padding(horizontal = 12.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
@@ -342,7 +342,7 @@ internal fun SettingsSecuritySection(
                     .navigationBarsPadding()
                     .imePadding()
                     .padding(horizontal = 20.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text(
                     text = "Alterar senha",
@@ -551,9 +551,9 @@ internal fun SettingsIntegrationsSection(
                                     .clip(RoundedCornerShape(OpenMonetisRadii.Control))
                                     .background(colors.background)
                                     .border(1.dp, colors.border, RoundedCornerShape(OpenMonetisRadii.Control))
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    .padding(horizontal = 12.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
@@ -617,9 +617,9 @@ internal fun SettingsIntegrationsSection(
                                     .clip(RoundedCornerShape(OpenMonetisRadii.Control))
                                     .background(colors.background)
                                     .border(1.dp, colors.border, RoundedCornerShape(OpenMonetisRadii.Control))
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    .padding(horizontal = 12.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
@@ -726,7 +726,7 @@ internal fun SettingsIntegrationsSection(
             textContentColor = colors.mutedForeground,
             title = { Text("Código de pareamento") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Use este código em \"${createdPairing.deviceName}\". Ele expira em breve.")
                     Box(
                         modifier = Modifier
@@ -809,7 +809,7 @@ internal fun SettingsIntegrationsSection(
             textContentColor = colors.mutedForeground,
             title = { Text("Token do aparelho") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Copie agora. O token não será exibido novamente após fechar esta janela.")
                     Box(
                         modifier = Modifier
@@ -1152,7 +1152,7 @@ private fun BulletDetailGroup(
     items: List<String>,
 ) {
     val colors = OpenMonetisTheme.colors
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),

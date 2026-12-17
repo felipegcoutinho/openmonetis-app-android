@@ -225,7 +225,7 @@ private fun OpenMonetisLogoRefreshIndicator(
         contentAlignment = Alignment.Center,
     ) {
         // Subtle monochrome orbiting arc around the outer rim
-        Canvas(modifier = Modifier.fillMaxSize().padding(3.dp)) {
+        Canvas(modifier = Modifier.fillMaxSize().padding(4.dp)) {
             val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
             if (isRefreshing) {
                 drawArc(

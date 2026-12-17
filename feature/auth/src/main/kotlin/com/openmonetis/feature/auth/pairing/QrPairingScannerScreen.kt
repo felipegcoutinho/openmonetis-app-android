@@ -410,7 +410,7 @@ private fun CameraQrViewfinder(
                         color = Color.White.copy(alpha = 0.14f),
                         shape = RoundedCornerShape(OpenMonetisRadii.Card),
                     )
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {

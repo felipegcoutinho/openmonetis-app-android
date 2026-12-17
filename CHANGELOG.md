@@ -10,10 +10,21 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 ### Adicionado
 
 - Relatórios: no Menu, novas telas de Evolução por categoria, Compromissos futuros, Despesas parceladas e Despesas recorrentes, com consulta offline.
+- Carteira, Categorias, Pessoas, Etiquetas e Anexos: listas vazias explicam o que fazer e oferecem o botão de cadastro.
+- Dívidas e Metas: celebração ao quitar uma dívida ou concluir uma meta.
+- Geral: vibração leve de confirmação ao concluir uma ação, como dar baixa ou pagar uma fatura.
+
+### Alterado
+
+- Navegação: a barra inferior ficou maior, com rótulo curto no atalho configurável, e o Menu não repete o item que já está nela.
+- Início: o botão + só aparece depois que os atalhos rápidos saem da tela, e orçamentos acima do limite ficam em destaque vermelho.
+- Caixa de entrada: a contagem dos filtros fica ao lado do nome e passa a mostrar 99+.
+- Visual: espaçamentos e áreas de toque seguem uma grade de 8pt, e as barras de progresso animam ao carregar.
 
 ### Corrigido
 
 - Navegação: a barra inferior volta a desfocar o conteúdo que rola por baixo nas telas abertas pelo Menu.
+- Privacidade: com os valores ocultos, leitores de tela passam a anunciar "Valor oculto" em vez do valor real.
 
 ## [1.2.0] - 2026-12-15
 

@@ -117,7 +117,7 @@ fun ConnectionHomeScreen(
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .verticalScroll(rememberScrollState())
                 .padding(top = 80.dp, start = 20.dp, end = 20.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             // Native profile hero
             Row(
@@ -153,7 +153,7 @@ fun ConnectionHomeScreen(
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
                         text = user?.name ?: "Conta conectada",
@@ -182,7 +182,7 @@ fun ConnectionHomeScreen(
             }
 
             // Grouped Connection Section
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SectionLabel("Conexão")
                 OpenMonetisSurfaceCard(contentPadding = PaddingValues(0.dp)) {
                     NativeListRow(
@@ -222,7 +222,7 @@ fun ConnectionHomeScreen(
             }
 
             // Grouped Security Section
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SectionLabel("Segurança")
                 OpenMonetisSurfaceCard(contentPadding = PaddingValues(0.dp)) {
                     NativeListRow(
@@ -267,7 +267,7 @@ fun ConnectionHomeScreen(
                     )
 
                     AnimatedVisibility(visible = !biometricMessage.isNullOrBlank()) {
-                        Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                        Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                             OpenMonetisStatusBanner(
                                 message = biometricMessage.orEmpty(),
                                 tone = BannerTone.ERROR,
@@ -304,7 +304,7 @@ fun ConnectionHomeScreen(
             }
 
             // Theme Section
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SectionLabel("Tema")
                 SegmentedOptionRow(
                     options = listOf(
@@ -334,7 +334,7 @@ fun ConnectionHomeScreen(
             title = "OpenMonetis",
             hazeState = hazeState,
             navigationIcon = {
-                Box(modifier = Modifier.padding(start = 6.dp, end = 4.dp)) {
+                Box(modifier = Modifier.padding(start = 8.dp, end = 4.dp)) {
                     OpenMonetisLogoMark(size = 34.dp)
                 }
             },
@@ -374,7 +374,7 @@ private fun SectionLabel(text: String) {
         text = text,
         style = MaterialTheme.typography.titleSmall,
         color = OpenMonetisTheme.colors.mutedForeground,
-        modifier = Modifier.padding(start = 6.dp),
+        modifier = Modifier.padding(start = 8.dp),
     )
 }
 
@@ -391,9 +391,9 @@ private fun NativeListRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Box(
             modifier = Modifier
@@ -453,9 +453,9 @@ private fun SessionStatusBadge(status: SessionValidationStatus) {
         modifier = Modifier
             .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
             .background(tint.copy(alpha = if (colors.isDark) 0.18f else 0.12f))
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(
             imageVector = icon,

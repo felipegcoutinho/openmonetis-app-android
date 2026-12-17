@@ -116,14 +116,14 @@ fun TransactionDetailSheetContent(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
-            .padding(horizontal = 22.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+            .padding(horizontal = 24.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // Clean receipt header: Logo + Title + Category + circular Close button (Image 3 right)
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             OpenMonetisEstablishmentLogo(
                 name = item.name,
@@ -228,7 +228,7 @@ fun TransactionDetailSheetContent(
         if (item.canEditOrDelete) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 QuickActionTile(
                     icon = Icons.Outlined.Edit,
@@ -273,7 +273,7 @@ fun TransactionDetailSheetContent(
                 text = "Detalhes",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = colors.foreground,
-                modifier = Modifier.padding(bottom = 6.dp),
+                modifier = Modifier.padding(bottom = 8.dp),
             )
 
             val originLabel = item.cardName
@@ -338,7 +338,7 @@ fun TransactionDetailSheetContent(
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Box(
                             modifier = Modifier
@@ -411,7 +411,7 @@ fun TransactionDetailSheetContent(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
                         .background(colors.secondary.copy(alpha = if (colors.isDark) 0.55f else 0.7f))
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                 ) {
                     Text(
                         text = noteText,
@@ -432,15 +432,15 @@ fun TransactionDetailSheetContent(
                 )
                 OpenMonetisSurfaceCard(
                     containerColor = colors.background,
-                    contentPadding = PaddingValues(14.dp),
+                    contentPadding = PaddingValues(16.dp),
                 ) {
                     item.splitShares.forEachIndexed { idx, share ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 6.dp),
+                                .padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             OpenMonetisPersonAvatar(
                                 name = share.personName,
@@ -501,7 +501,7 @@ fun TransactionDetailSheetContent(
                             text = "Nenhum anexo disponível.",
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.mutedForeground,
-                            modifier = Modifier.padding(6.dp),
+                            modifier = Modifier.padding(8.dp),
                         )
                     } else {
                         detail.attachments.forEachIndexed { idx, attachment ->
@@ -517,9 +517,9 @@ fun TransactionDetailSheetContent(
                                             }
                                         }
                                     }
-                                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                                    .padding(horizontal = 8.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 Icon(
                                     imageVector = if (isPdf) Icons.Outlined.PictureAsPdf else Icons.Outlined.AttachFile,
@@ -620,7 +620,7 @@ fun TransactionDetailSheetContent(
                                             shape = RoundedCornerShape(OpenMonetisRadii.Control),
                                         )
                                         .clickable { deleteScope = scope }
-                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
@@ -797,9 +797,9 @@ private fun QuickActionTile(
                 enabled = enabled,
                 onClick = onClick,
             )
-            .padding(vertical = 13.dp, horizontal = 6.dp),
+            .padding(vertical = 12.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(
             imageVector = icon,

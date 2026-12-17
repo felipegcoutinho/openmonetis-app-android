@@ -111,6 +111,7 @@ import androidx.compose.ui.zIndex
 import kotlin.math.abs
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.openmonetis.core.designsystem.components.DockNavItem
+import com.openmonetis.core.designsystem.components.rememberConfirmHaptic
 import com.openmonetis.core.designsystem.components.LocalEstablishmentLogoLoader
 import com.openmonetis.core.designsystem.components.LocalInstanceBaseUrl
 import com.openmonetis.core.designsystem.components.LucideIcons
@@ -196,6 +197,7 @@ fun MainShellScreen(
     var showShortcutPickerSheet by remember { mutableStateOf(false) }
     var isDockVisible by remember { mutableStateOf(true) }
     var isDashboardScrolled by remember { mutableStateOf(false) }
+    var areDashboardQuickActionsScrolledAway by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState.selectedTab) {
         isDockVisible = true
@@ -284,6 +286,11 @@ fun MainShellScreen(
         }
     }
 
+    val confirmHaptic = rememberConfirmHaptic()
+    LaunchedEffect(uiState.successFeedbackTick) {
+        if (uiState.successFeedbackTick > 0) confirmHaptic()
+    }
+
     LaunchedEffect(uiState.feedbackMessage) {
         val message = uiState.feedbackMessage
         if (!message.isNullOrBlank()) {
@@ -295,7 +302,7 @@ fun MainShellScreen(
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val fabBottomPadding by animateDpAsState(
-        targetValue = if (isDockVisible) navBottom + 72.dp else navBottom + 20.dp,
+        targetValue = if (isDockVisible) navBottom + 80.dp else navBottom + 20.dp,
         animationSpec = if (reducedMotion) {
             snap()
         } else {
@@ -306,11 +313,13 @@ fun MainShellScreen(
         },
         label = "fabScrollBottomPadding",
     )
+    // Lists end above the floating "+" (dock 80dp + FAB 56dp + 16dp breathing room), so it never
+    // covers the last row's amount.
     val contentPadding = PaddingValues(
         top = statusTop + 76.dp,
         start = 16.dp,
         end = 16.dp,
-        bottom = navBottom + 88.dp,
+        bottom = navBottom + 152.dp,
     )
 
     BackHandler(enabled = !isComposerOpen && uiState.selectedTab != MainTab.DASHBOARD) {
@@ -325,11 +334,11 @@ fun MainShellScreen(
         else -> false
     }
 
-    val showNewTransactionFab = uiState.selectedTab in setOf(
-        MainTab.DASHBOARD,
-        MainTab.TRANSACTIONS,
-        MainTab.WALLET,
-    )
+    val showNewTransactionFab = when (uiState.selectedTab) {
+        MainTab.DASHBOARD -> areDashboardQuickActionsScrolledAway
+        MainTab.TRANSACTIONS, MainTab.WALLET -> true
+        else -> false
+    }
 
     val topBarTitle = when (uiState.selectedTab) {
         MainTab.DASHBOARD -> "Início"
@@ -374,7 +383,7 @@ fun MainShellScreen(
             ),
             DockNavItem(
                 route = DockSlot.SHORTCUT,
-                label = activeShortcutOption.label,
+                label = activeShortcutOption.dockLabel,
                 icon = activeShortcutOption.icon,
                 selectedIcon = activeShortcutOption.selectedIcon,
                 badgeCount = if (activeShortcutOption == DockShortcutChoice.INBOX) uiState.inboxPendingCount else 0,
@@ -500,7 +509,7 @@ fun MainShellScreen(
                                     isSavingWidgetPrefs = uiState.isSavingWidgetPrefs,
                                     errorMessage = uiState.dashboardError,
                                     hideValues = uiState.hideValues,
-                                    bottomPadding = navBottom + 112.dp,
+                                    bottomPadding = navBottom + 152.dp,
                                     onPreviousMonth = viewModel::previousMonth,
                                     onNextMonth = viewModel::nextMonth,
                                     onToggleHideValues = viewModel::toggleHideValues,
@@ -527,6 +536,7 @@ fun MainShellScreen(
                                     onSaveWidgetPreferences = viewModel::saveDashboardWidgetPreferences,
                                     onResetWidgetPreferences = viewModel::resetDashboardWidgetPreferences,
                                     onTopScrolledChanged = { isDashboardScrolled = it },
+                                    onQuickActionsScrolledAway = { areDashboardQuickActionsScrolledAway = it },
                                 )
 
                                 MainTab.INBOX -> InboxTab(
@@ -661,6 +671,7 @@ fun MainShellScreen(
                                     contentPadding = contentPadding,
                                     onNavigateToTab = viewModel::selectTab,
                                     onOpenWalletSection = viewModel::openWalletSection,
+                                    dockShortcut = activeShortcutOption.apiValue,
                                     onOpenBudgets = { viewModel.selectTab(MainTab.BUDGETS) },
                                     onOpenGoals = { viewModel.selectTab(MainTab.GOALS) },
                                     onOpenDebts = { viewModel.selectTab(MainTab.DEBTS) },
@@ -704,7 +715,7 @@ fun MainShellScreen(
                                 PeopleScreen(
                                     viewModel = peopleVm,
                                     onBack = viewModel::navigateBackFromTab,
-                                    extraBottomPadding = 76.dp,
+                                    extraBottomPadding = 84.dp,
                                     showBackButton = activeShortcutOption != DockShortcutChoice.PEOPLE,
                                     focusPersonId = uiState.pendingFocusPersonId,
                                     focusPeriod = uiState.selectedPeriod,
@@ -718,7 +729,7 @@ fun MainShellScreen(
                                     viewModel = categoriesVm,
                                     onBack = viewModel::navigateBackFromTab,
                                     onTransactionClick = viewModel::openTransactionDetail,
-                                    extraBottomPadding = 76.dp,
+                                    extraBottomPadding = 84.dp,
                                     showBackButton = activeShortcutOption != DockShortcutChoice.CATEGORIES,
                                     focusCategoryId = uiState.pendingFocusCategoryId,
                                     focusCategoryType = uiState.pendingFocusCategoryType,
@@ -733,7 +744,7 @@ fun MainShellScreen(
                                     viewModel = tagsVm,
                                     onBack = viewModel::navigateBackFromTab,
                                     onTransactionClick = viewModel::openTransactionDetail,
-                                    extraBottomPadding = 76.dp,
+                                    extraBottomPadding = 84.dp,
                                     showBackButton = true,
                                 )
                             }
@@ -743,7 +754,7 @@ fun MainShellScreen(
                                 NotesScreen(
                                     viewModel = notesVm,
                                     onBack = viewModel::navigateBackFromTab,
-                                    extraBottomPadding = 76.dp,
+                                    extraBottomPadding = 84.dp,
                                     showBackButton = activeShortcutOption != DockShortcutChoice.NOTES,
                                 )
                             }
@@ -753,7 +764,7 @@ fun MainShellScreen(
                                 AttachmentsScreen(
                                     viewModel = attachmentsVm,
                                     onBack = viewModel::navigateBackFromTab,
-                                    extraBottomPadding = 76.dp,
+                                    extraBottomPadding = 84.dp,
                                     showBackButton = activeShortcutOption != DockShortcutChoice.ATTACHMENTS,
                                 )
                             }
@@ -764,7 +775,7 @@ fun MainShellScreen(
                                     viewModel = budgetsVm,
                                     hideValues = uiState.hideValues,
                                     onBack = viewModel::navigateBackFromTab,
-                                    extraBottomPadding = 76.dp,
+                                    extraBottomPadding = 84.dp,
                                     showBackButton = activeShortcutOption != DockShortcutChoice.BUDGETS,
                                 )
                             }
@@ -775,7 +786,7 @@ fun MainShellScreen(
                                     viewModel = goalsVm,
                                     hideValues = uiState.hideValues,
                                     onBack = viewModel::navigateBackFromTab,
-                                    extraBottomPadding = 76.dp,
+                                    extraBottomPadding = 84.dp,
                                     showBackButton = activeShortcutOption != DockShortcutChoice.GOALS,
                                 )
                             }
@@ -786,7 +797,7 @@ fun MainShellScreen(
                                     viewModel = debtsVm,
                                     hideValues = uiState.hideValues,
                                     onBack = viewModel::navigateBackFromTab,
-                                    extraBottomPadding = 76.dp,
+                                    extraBottomPadding = 84.dp,
                                     showBackButton = true,
                                 )
                             }
@@ -900,7 +911,7 @@ fun MainShellScreen(
                                         .background(colors.info.copy(alpha = if (colors.isDark) 0.22f else 0.14f))
                                         .border(1.dp, colors.info.copy(alpha = 0.35f), RoundedCornerShape(OpenMonetisRadii.Pill))
                                         .clickable(onClick = viewModel::flushOutboxNow)
-                                        .padding(horizontal = 9.dp, vertical = 5.dp),
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
@@ -982,11 +993,11 @@ fun MainShellScreen(
                 hostState = snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = navBottom + 68.dp),
+                    .padding(bottom = navBottom + 76.dp),
             )
 
             // Edge-to-edge Twitter/X-style Blurred Bottom Dock (auto-hides on scroll down, returns on scroll up)
-            val dockHideOffsetPx = with(density) { (64.dp + navBottom).toPx() }
+            val dockHideOffsetPx = with(density) { (72.dp + navBottom).toPx() }
             OpenMonetisFloatingBottomBar(
                 items = dockItems,
                 selected = selectedDockSlot,
@@ -1092,7 +1103,7 @@ fun MainShellScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .navigationBarsPadding()
-                            .padding(horizontal = 22.dp, vertical = 10.dp),
+                            .padding(horizontal = 24.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text(
@@ -1119,9 +1130,9 @@ fun MainShellScreen(
                                             showShortcutPickerSheet = false
                                             viewModel.updateMobileShortcut(choice.apiValue, choice.label)
                                         }
-                                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                                        .padding(horizontal = 16.dp, vertical = 16.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 ) {
                                     Icon(
                                         imageVector = if (isCurrent) choice.selectedIcon else choice.icon,
@@ -1267,8 +1278,10 @@ private enum class DockShortcutChoice(
     val label: String,
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
     val selectedIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    /** Fits the dock's labelled slot (a fifth of the screen width). */
+    val dockLabel: String = label,
 ) {
-    INBOX("inbox", "Caixa de entrada", LucideIcons.Inbox, LucideIcons.Inbox),
+    INBOX("inbox", "Caixa de entrada", LucideIcons.Inbox, LucideIcons.Inbox, dockLabel = "Entrada"),
     ACCOUNTS("accounts", "Contas", LucideIcons.Landmark, LucideIcons.Landmark),
     CARDS("cards", "Cartões", LucideIcons.CreditCard, LucideIcons.CreditCard),
     BUDGETS("budgets", "Orçamentos", LucideIcons.Target, LucideIcons.Target),

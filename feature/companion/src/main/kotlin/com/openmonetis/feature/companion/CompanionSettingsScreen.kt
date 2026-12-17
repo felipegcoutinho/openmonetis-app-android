@@ -182,10 +182,10 @@ fun CompanionSettingsScreen(
                 end = 18.dp,
                 bottom = navBottom + 32.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item(key = "companion_feedback") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     AnimatedVisibility(visible = !uiState.errorMessage.isNullOrBlank()) {
                         OpenMonetisStatusBanner(
                             message = uiState.errorMessage.orEmpty(),
@@ -321,7 +321,7 @@ fun CompanionSettingsScreen(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Icon(
                                 imageVector = if (uiState.settings.tokenInvalidated) {
@@ -372,7 +372,7 @@ fun CompanionSettingsScreen(
                     Spacer(modifier = Modifier.height(14.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         QueueMetricPill(
                             label = "Na fila",
@@ -389,7 +389,7 @@ fun CompanionSettingsScreen(
                     Spacer(modifier = Modifier.height(14.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         OpenMonetisSecondaryButton(
                             text = "Sincronizar",
@@ -416,7 +416,7 @@ fun CompanionSettingsScreen(
                         text = "Últimas capturas",
                         style = MaterialTheme.typography.titleSmall,
                         color = colors.mutedForeground,
-                        modifier = Modifier.padding(start = 6.dp),
+                        modifier = Modifier.padding(start = 8.dp),
                     )
                 }
                 item(key = "recent_captures_list") {
@@ -425,7 +425,7 @@ fun CompanionSettingsScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
@@ -482,7 +482,7 @@ fun CompanionSettingsScreen(
 
             // Monitored apps section (Companion-style installed apps with real logos)
             item(key = "monitored_apps_header") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -492,14 +492,14 @@ fun CompanionSettingsScreen(
                             text = "Apps monitorados (${uiState.settings.monitoredPackages.size})",
                             style = MaterialTheme.typography.titleSmall,
                             color = colors.mutedForeground,
-                            modifier = Modifier.padding(start = 6.dp),
+                            modifier = Modifier.padding(start = 8.dp),
                         )
                         Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
                                 .background(colors.secondary)
-                                .padding(3.dp),
-                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                .padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             listOf(false to "Bancos", true to "Todos").forEach { (allMode, label) ->
                                 val selected = showAllInstalledApps == allMode
@@ -512,7 +512,7 @@ fun CompanionSettingsScreen(
                                             else Modifier,
                                         )
                                         .clickable { showAllInstalledApps = allMode }
-                                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                                        .padding(horizontal = 12.dp, vertical = 4.dp),
                                 ) {
                                     Text(
                                         text = label,
@@ -546,7 +546,7 @@ fun CompanionSettingsScreen(
                             text = "Nenhum app encontrado.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.mutedForeground,
-                            modifier = Modifier.padding(18.dp),
+                            modifier = Modifier.padding(16.dp),
                         )
                     } else {
                         filteredApps.forEachIndexed { idx, app ->
@@ -557,7 +557,7 @@ fun CompanionSettingsScreen(
                                     .clickable {
                                         viewModel.onToggleMonitoredApp(app.packageName, !checked)
                                     }
-                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
@@ -649,7 +649,7 @@ private fun QueueMetricPill(
         modifier = modifier
             .clip(RoundedCornerShape(OpenMonetisRadii.Control))
             .background(colors.secondary)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(

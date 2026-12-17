@@ -103,7 +103,7 @@ fun AddAccountYieldSheetContent(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
-            .padding(horizontal = 22.dp, vertical = 12.dp),
+            .padding(horizontal = 24.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -126,7 +126,7 @@ fun AddAccountYieldSheetContent(
                 .clip(RoundedCornerShape(OpenMonetisRadii.Control))
                 .background(colors.secondary)
                 .border(1.dp, colors.border, RoundedCornerShape(OpenMonetisRadii.Control))
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
@@ -169,7 +169,7 @@ fun AddAccountYieldSheetContent(
                             mode = key
                             localError = null
                         }
-                        .padding(vertical = 10.dp, horizontal = 6.dp),
+                        .padding(vertical = 12.dp, horizontal = 8.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -309,7 +309,7 @@ fun AdjustAccountBalanceSheetContent(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
-            .padding(horizontal = 22.dp, vertical = 12.dp),
+            .padding(horizontal = 24.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -331,7 +331,7 @@ fun AdjustAccountBalanceSheetContent(
                 .clip(RoundedCornerShape(OpenMonetisRadii.Control))
                 .background(colors.secondary)
                 .border(1.dp, colors.border, RoundedCornerShape(OpenMonetisRadii.Control))
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
@@ -447,7 +447,7 @@ fun AdjustInvoiceSheetContent(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
-            .padding(horizontal = 22.dp, vertical = 12.dp),
+            .padding(horizontal = 24.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -469,7 +469,7 @@ fun AdjustInvoiceSheetContent(
                 .clip(RoundedCornerShape(OpenMonetisRadii.Control))
                 .background(colors.secondary)
                 .border(1.dp, colors.border, RoundedCornerShape(OpenMonetisRadii.Control))
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
@@ -523,9 +523,9 @@ fun AdjustInvoiceSheetContent(
                                     selectedPersonId = person.id
                                     localError = null
                                 }
-                                .padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+                                .padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             OpenMonetisPersonAvatar(
                                 name = person.name,
@@ -606,7 +606,7 @@ fun InvoiceDatesSheetContent(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
-            .padding(horizontal = 22.dp, vertical = 12.dp),
+            .padding(horizontal = 24.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -707,7 +707,7 @@ private fun SignToggleRow(
                         shape = RoundedCornerShape(OpenMonetisRadii.Pill),
                     )
                     .clickable(enabled = enabled) { onToggle(neg) }
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
                 Text(
                     text = label,

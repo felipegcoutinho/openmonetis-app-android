@@ -380,7 +380,7 @@ fun BudgetsScreen(
                     end = 16.dp,
                     bottom = navBottom + 96.dp + extraBottomPadding,
                 ),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 item(key = "budgets_month_bar") {
                     OpenMonetisFullWidthMonthBar(
@@ -430,7 +430,7 @@ fun BudgetsScreen(
                                 Column(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.PieChart,
@@ -593,8 +593,8 @@ private fun BudgetOverviewHeroCard(
         else -> colors.brand
     }
 
-    OpenMonetisSurfaceCard(contentPadding = PaddingValues(18.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    OpenMonetisSurfaceCard(contentPadding = PaddingValues(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -621,7 +621,7 @@ private fun BudgetOverviewHeroCard(
                     modifier = Modifier
                         .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
                         .background(fillColor.copy(alpha = 0.14f))
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
                 ) {
                     Text(
                         text = "${overview.usagePercentage.toInt()}%",
@@ -693,7 +693,7 @@ private fun BudgetCategoryCard(
         modifier = Modifier.clickable(onClick = onClick),
         contentPadding = PaddingValues(16.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -716,7 +716,7 @@ private fun BudgetCategoryCard(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
                                 .background(colors.secondary)
-                                .padding(horizontal = 7.dp, vertical = 2.dp),
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
                         ) {
                             Text(
                                 text = "Mensal",
@@ -730,7 +730,7 @@ private fun BudgetCategoryCard(
                     modifier = Modifier
                         .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
                         .background(fillColor.copy(alpha = 0.14f))
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                 ) {
                     Text(
                         text = "$statusLabel · ${item.usagePercentage.toInt()}%",
@@ -836,7 +836,7 @@ private fun CreateBudgetSheetContent(
                                     selectedCategoryId = cat.id
                                     localError = null
                                 }
-                                .padding(horizontal = 14.dp, vertical = 9.dp),
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                         ) {
                             Text(
                                 text = label,
@@ -969,7 +969,7 @@ private fun EditBudgetSheetContent(
                                 .background(if (selected) colors.primary else colors.background)
                                 .border(1.dp, if (selected) colors.primary else colors.border, RoundedCornerShape(OpenMonetisRadii.Control))
                                 .clickable { scope = value }
-                                .padding(vertical = 11.dp),
+                                .padding(vertical = 12.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(

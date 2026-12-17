@@ -1,6 +1,14 @@
 package com.openmonetis.core.designsystem.components
 
 import android.os.Build
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
@@ -115,6 +123,13 @@ fun OpenMonetisMoneyText(
     val tabularStyle = style.asTabularMono()
     val supportsBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val displayText = if (hideValues && !supportsBlur) "R$ •••••" else formatted
+    // The blur only hides the pixels: accessibility services (TalkBack and any app holding the
+    // accessibility permission) would still read the real amount, so hidden values expose none.
+    val privacyModifier = if (hideValues) {
+        Modifier.clearAndSetSemantics { contentDescription = "Valor oculto" }
+    } else {
+        Modifier
+    }
 
     if (animateChanges && !reducedMotion) {
         val blurRadius by animateDpAsState(
@@ -131,7 +146,7 @@ fun OpenMonetisMoneyText(
                         slideOutVertically(tween(OpenMonetisMotion.DurationFastMs)) { -it / 4 })
             },
             label = "moneyRollingText",
-            modifier = modifier,
+            modifier = modifier.then(privacyModifier),
         ) { value ->
             Text(
                 text = value,
@@ -151,7 +166,7 @@ fun OpenMonetisMoneyText(
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
-            modifier = if (hideValues && supportsBlur) modifier.blur(11.dp) else modifier,
+            modifier = (if (hideValues && supportsBlur) modifier.blur(11.dp) else modifier).then(privacyModifier),
         )
     }
 }
@@ -194,7 +209,7 @@ fun OpenMonetisMonthSelector(
                 text = label,
                 style = MaterialTheme.typography.titleSmall,
                 color = colors.foreground,
-                modifier = Modifier.padding(horizontal = 6.dp),
+                modifier = Modifier.padding(horizontal = 8.dp),
             )
         } else {
             AnimatedContent(
@@ -209,7 +224,7 @@ fun OpenMonetisMonthSelector(
                     text = current,
                     style = MaterialTheme.typography.titleSmall,
                     color = colors.foreground,
-                    modifier = Modifier.padding(horizontal = 6.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp),
                 )
             }
         }
@@ -362,9 +377,9 @@ fun OpenMonetisOfflinePill(
                 color = colors.warning.copy(alpha = 0.35f),
                 shape = RoundedCornerShape(OpenMonetisRadii.Pill),
             )
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Icon(
             imageVector = Icons.Outlined.CloudOff,
@@ -380,10 +395,17 @@ fun OpenMonetisOfflinePill(
     }
 }
 
+/** Web `--ease-out-strong`: cubic-bezier(0.23, 1, 0.32, 1). */
+private val ProgressEaseOutStrong = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
+
 /**
  * OpenMonetis web-signature segmented vertical-tick progress bar (matching `progress.tsx`):
- * softly rounded 3dp vertical ticks on a 5dp pitch (3dp bar + 2dp gap), with a subtle
- * left-to-right opacity gradient (0.58 -> 1.0) on filled ticks.
+ * - Track: softly rounded 3dp vertical ticks on a 5dp pitch across the whole width.
+ * - Indicator: drawn over the track with its exact width (not snapped to ticks); its strength grows
+ *   left to right (0.58 → 1.0) and, in the last 28dp, the gaps between ticks close gradually
+ *   (transparent → solid at 60% of the tail), so the meter densifies into a solid block at the value.
+ * - Grows from zero on first composition (0.6s, `--ease-out-strong`) and eases to new values;
+ *   both are skipped when the system asks for reduced motion.
  */
 @Composable
 fun OpenMonetisTickProgressBar(
@@ -396,18 +418,22 @@ fun OpenMonetisTickProgressBar(
     height: Dp = 10.dp,
     tickWidth: Dp = 3.dp,
     tickGap: Dp = 2.dp,
-    animate: Boolean = false,
+    animate: Boolean = true,
 ) {
     val reducedMotion = rememberPrefersReducedMotion()
     val clamped = progress.coerceIn(0f, 1f)
-    val effectiveProgress = if (animate && !reducedMotion) {
-        animateFloatAsState(
-            targetValue = clamped,
-            animationSpec = OpenMonetisMotion.gentleSpring(),
-            label = "tickProgressFill",
-        ).value
-    } else {
-        clamped
+    val shouldAnimate = animate && !reducedMotion
+    val animatedProgress = remember { Animatable(if (shouldAnimate) 0f else clamped) }
+    var hasGrown by remember { mutableStateOf(false) }
+    LaunchedEffect(clamped, shouldAnimate) {
+        if (!shouldAnimate) {
+            animatedProgress.snapTo(clamped)
+        } else if (!hasGrown) {
+            animatedProgress.animateTo(clamped, tween(durationMillis = 600, easing = ProgressEaseOutStrong))
+        } else {
+            animatedProgress.animateTo(clamped, tween(durationMillis = 300, easing = FastOutSlowInEasing))
+        }
+        hasGrown = true
     }
 
     Box(
@@ -422,25 +448,48 @@ fun OpenMonetisTickProgressBar(
                 val cornerPx = 1.dp.toPx().coerceAtMost(wPx / 2f)
                 val corner = CornerRadius(cornerPx, cornerPx)
                 val tickSize = Size(wPx, size.height)
+                val tailPx = 28.dp.toPx()
 
                 onDrawBehind {
-                    val filledTicks = (totalTicks * effectiveProgress).toInt().coerceIn(0, totalTicks)
+                    // Track ticks stay visible under the indicator, as in the web.
                     for (i in 0 until totalTicks) {
                         val x = i * pitch
                         if (x + wPx > size.width + 0.5f) break
-                        val tickColor = if (i < filledTicks) {
-                            val t = if (filledTicks <= 1) 1f else i.toFloat() / (filledTicks - 1).toFloat()
-                            val alphaRamp = 0.58f + 0.42f * t
-                            fillColor.copy(alpha = fillColor.alpha * alphaRamp)
-                        } else {
-                            trackColor
+                        drawRoundRect(color = trackColor, topLeft = Offset(x, 0f), size = tickSize, cornerRadius = corner)
+                    }
+
+                    val fillWidth = size.width * animatedProgress.value
+                    if (fillWidth <= 0.5f) return@onDrawBehind
+
+                    // Fade mask: 0.58 → 1.0 alpha across the indicator's own width.
+                    val fadeBrush = Brush.horizontalGradient(
+                        0f to fillColor.copy(alpha = fillColor.alpha * 0.58f),
+                        1f to fillColor,
+                        startX = 0f,
+                        endX = fillWidth,
+                    )
+                    val tailStart = fillWidth - tailPx
+
+                    clipRect(right = fillWidth) {
+                        for (i in 0 until totalTicks) {
+                            val x = i * pitch
+                            if (x >= fillWidth) break
+                            drawRoundRect(brush = fadeBrush, topLeft = Offset(x, 0f), size = tickSize, cornerRadius = corner)
+
+                            // Close the gap after this tick according to the tail mask (0 → 1 over 60%).
+                            val gapStart = x + wPx
+                            val gapEnd = minOf(gapStart + gapPx, fillWidth)
+                            if (gapEnd <= gapStart || gapEnd <= tailStart) continue
+                            val gapCenter = (gapStart + gapEnd) / 2f
+                            val tailAlpha = ((gapCenter - tailStart) / (tailPx * 0.6f)).coerceIn(0f, 1f)
+                            if (tailAlpha <= 0f) continue
+                            drawRect(
+                                brush = fadeBrush,
+                                topLeft = Offset(gapStart, 0f),
+                                size = Size(gapEnd - gapStart, size.height),
+                                alpha = tailAlpha,
+                            )
                         }
-                        drawRoundRect(
-                            color = tickColor,
-                            topLeft = Offset(x, 0f),
-                            size = tickSize,
-                            cornerRadius = corner,
-                        )
                     }
                 }
             },
@@ -545,7 +594,8 @@ fun <T> OpenMonetisFloatingBottomBar(
     val reducedMotion = rememberPrefersReducedMotion()
 
     // Edge-to-edge Twitter/X-style bottom bar with adaptive light/dark Haze backdrop blur
-    val barContentHeight = 56.dp
+    // Icon + label: labels make every destination legible at a glance (Inbox above all).
+    val barContentHeight = 64.dp
     val supportsBackdropBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     val barBaseColor = if (colors.isDark) Color.Black else Color.White
@@ -575,12 +625,8 @@ fun <T> OpenMonetisFloatingBottomBar(
     } else {
         Color.Black.copy(alpha = 0.08f)
     }
-    val activeIconColor = if (colors.isDark) Color.White else Color(0xFF0F1419)
-    val inactiveIconColor = if (colors.isDark) {
-        Color.White.copy(alpha = 0.58f)
-    } else {
-        Color(0xFF0F1419).copy(alpha = 0.56f)
-    }
+    val activeIconColor = colors.foreground
+    val inactiveIconColor = colors.foreground.copy(alpha = if (colors.isDark) 0.58f else 0.56f)
 
     Column(
         modifier = modifier
@@ -667,25 +713,25 @@ fun <T> OpenMonetisFloatingBottomBar(
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    val iconVerticalOffset = if (item.isEditableShortcut) (-2).dp else 0.dp
                     val hasDistinctSelectedIcon = item.icon != item.selectedIcon
 
-                    Box(
-                        modifier = Modifier.offset(y = iconVerticalOffset),
-                        contentAlignment = Alignment.TopEnd,
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
+                    Box(contentAlignment = Alignment.TopEnd) {
                         if (item.avatarName != null) {
                             OpenMonetisPersonAvatar(
                                 name = item.avatarName,
                                 avatarUrl = item.avatarUrl,
-                                size = 28.dp,
+                                size = 24.dp,
                             )
                         } else if (!hasDistinctSelectedIcon || reducedMotion) {
                             Icon(
                                 imageVector = if (isSelected) item.selectedIcon else item.icon,
-                                contentDescription = item.label,
+                                contentDescription = null,
                                 tint = iconTint,
-                                modifier = Modifier.size(26.dp),
+                                modifier = Modifier.size(24.dp),
                             )
                         } else {
                             // Contextual cross-fade: scale 0.25 -> 1, opacity 0 -> 1, blur 4.dp -> 0.dp
@@ -696,17 +742,17 @@ fun <T> OpenMonetisFloatingBottomBar(
                             val supportsBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
                             Box(
-                                modifier = Modifier.size(26.dp),
+                                modifier = Modifier.size(24.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (outlineAlpha > 0.01f) {
                                     val outlineBlur = if (supportsBlur) (selectionProgress * 4f).dp else 0.dp
                                     Icon(
                                         imageVector = item.icon,
-                                        contentDescription = if (!isSelected) item.label else null,
+                                        contentDescription = null,
                                         tint = iconTint,
                                         modifier = Modifier
-                                            .size(26.dp)
+                                            .size(24.dp)
                                             .then(if (outlineBlur > 0.1.dp) Modifier.blur(outlineBlur) else Modifier)
                                             .graphicsLayer {
                                                 alpha = outlineAlpha
@@ -719,10 +765,10 @@ fun <T> OpenMonetisFloatingBottomBar(
                                     val filledBlur = if (supportsBlur) ((1f - selectionProgress) * 4f).dp else 0.dp
                                     Icon(
                                         imageVector = item.selectedIcon,
-                                        contentDescription = if (isSelected) item.label else null,
+                                        contentDescription = null,
                                         tint = iconTint,
                                         modifier = Modifier
-                                            .size(26.dp)
+                                            .size(24.dp)
                                             .then(if (filledBlur > 0.1.dp) Modifier.blur(filledBlur) else Modifier)
                                             .graphicsLayer {
                                                 alpha = filledAlpha
@@ -758,12 +804,23 @@ fun <T> OpenMonetisFloatingBottomBar(
                         }
                     }
 
+                    Text(
+                        text = item.label,
+                        // Same weight in both states: a bolder selected label grows wider and would
+                        // truncate "Lançamentos"; colour and the filled icon carry the selection.
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                        color = iconTint,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    }
+
                     // Subtle capsule track under editable middle shortcut (fills in primary while holding)
                     if (item.isEditableShortcut) {
                         Box(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
-                                .padding(bottom = 7.dp)
+                                .padding(bottom = 2.dp)
                                 .width(16.dp)
                                 .height(2.dp)
                                 .clip(CircleShape)

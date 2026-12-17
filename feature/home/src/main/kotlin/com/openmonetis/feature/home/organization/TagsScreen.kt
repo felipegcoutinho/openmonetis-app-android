@@ -53,6 +53,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import com.openmonetis.core.designsystem.components.OpenMonetisPullToRefreshBox
+import com.openmonetis.core.designsystem.components.OpenMonetisEmptyState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -347,7 +348,7 @@ fun TagsScreen(
                 }
 
                 item(key = "tags_filters") {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         OpenMonetisTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
@@ -389,7 +390,7 @@ fun TagsScreen(
                                             },
                                         )
                                         .clickable { selectedColorFilter = null }
-                                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                                        .padding(horizontal = 16.dp, vertical = 8.dp),
                                 ) {
                                     Text(
                                         text = "Todas",
@@ -412,7 +413,7 @@ fun TagsScreen(
                                             .clickable { selectedColorFilter = if (chosen) null else colorKey }
                                             .padding(horizontal = 12.dp, vertical = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
                                         Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(dot))
                                         Text(
@@ -439,21 +440,22 @@ fun TagsScreen(
                     }
                 } else if (filteredTags.isEmpty()) {
                     item(key = "tags_empty") {
-                        OpenMonetisSurfaceCard(contentPadding = PaddingValues(28.dp)) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Icon(Icons.Outlined.LocalOffer, contentDescription = null, tint = colors.mutedForeground, modifier = Modifier.size(34.dp))
-                                Text(
-                                    text = if (uiState.tags.isNotEmpty()) "Nenhuma etiqueta encontrada" else "Nenhuma etiqueta criada",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = colors.foreground,
-                                )
-                                Text("Agrupe lançamentos por viagem, projeto ou assunto.", style = MaterialTheme.typography.bodyMedium, color = colors.mutedForeground)
-                            }
-                        }
+                        val isSearching = uiState.tags.isNotEmpty()
+                        OpenMonetisEmptyState(
+                            icon = Icons.Outlined.LocalOffer,
+                            title = if (isSearching) "Nenhuma etiqueta encontrada" else "Nenhuma etiqueta criada",
+                            message = if (isSearching) {
+                                "Confira a grafia ou busque por outro nome."
+                            } else {
+                                "Agrupe lançamentos por viagem, projeto ou assunto."
+                            },
+                            actionLabel = if (isSearching) null else "Criar etiqueta",
+                            actionIcon = Icons.Outlined.Add,
+                            onAction = {
+                                editingTag = null
+                                showEditor = true
+                            },
+                        )
                     }
                 } else {
                     items(items = filteredTags, key = { it.id }) { tag ->
@@ -752,7 +754,7 @@ private fun TagDetailSheetContent(
                             text = "Nenhum lançamento com esta etiqueta em ${period.shortLabelPtBr()}.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.mutedForeground,
-                            modifier = Modifier.padding(18.dp),
+                            modifier = Modifier.padding(16.dp),
                         )
                     }
                     else -> {
@@ -761,7 +763,7 @@ private fun TagDetailSheetContent(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { onTransactionClick(tx) }
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
@@ -793,7 +795,7 @@ private fun TagDetailSheetContent(
                                 )
                             }
                             if (idx < transactions.lastIndex) {
-                                HorizontalDivider(modifier = Modifier.padding(start = 62.dp, end = 14.dp), color = colors.border)
+                                HorizontalDivider(modifier = Modifier.padding(start = 62.dp, end = 16.dp), color = colors.border)
                             }
                         }
                     }
@@ -825,8 +827,8 @@ private fun TagEditorSheet(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
-            .padding(horizontal = 22.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = 24.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
             text = if (editing == null) "Nova etiqueta" else "Editar etiqueta",
@@ -848,7 +850,7 @@ private fun TagEditorSheet(
             Text("Cor", style = MaterialTheme.typography.labelLarge, color = colors.mutedForeground)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 colorOptions.forEach { key ->
                     val swatch = tagColorValue(key)

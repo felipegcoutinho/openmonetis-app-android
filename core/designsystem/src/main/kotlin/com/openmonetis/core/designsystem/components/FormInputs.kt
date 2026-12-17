@@ -169,7 +169,7 @@ fun OpenMonetisCurrencyField(
                 text = errorText,
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.destructive,
-                modifier = Modifier.padding(start = 2.dp, top = 6.dp),
+                modifier = Modifier.padding(start = 2.dp, top = 8.dp),
             )
         }
     }
@@ -197,7 +197,7 @@ fun OpenMonetisDatePickerField(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (label.isNotBlank()) {
             Text(
@@ -213,9 +213,9 @@ fun OpenMonetisDatePickerField(
                 .background(colors.card)
                 .border(1.dp, colors.border, shape)
                 .clickable(enabled = enabled) { showPicker = true }
-                .padding(start = 14.dp, end = if (hasDate && onClear != null) 6.dp else 14.dp, top = 13.dp, bottom = 13.dp),
+                .padding(start = 16.dp, end = if (hasDate && onClear != null) 6.dp else 14.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Icon(
                 imageVector = Icons.Outlined.CalendarToday,
