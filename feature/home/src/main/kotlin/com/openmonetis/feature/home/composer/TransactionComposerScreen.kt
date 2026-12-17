@@ -1,5 +1,40 @@
 package com.openmonetis.feature.home.composer
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.IntOffset
+import com.openmonetis.core.designsystem.components.LucideIcons
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import com.openmonetis.core.designsystem.components.rememberRejectHaptic
+import com.openmonetis.core.model.CategoryItem
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -89,6 +124,8 @@ import com.openmonetis.core.designsystem.components.OpenMonetisDatePickerField
 import com.openmonetis.core.designsystem.components.OpenMonetisGlassTopBar
 import com.openmonetis.core.designsystem.components.OpenMonetisPersonAvatar
 import com.openmonetis.core.designsystem.components.OpenMonetisPrimaryButton
+import com.openmonetis.core.designsystem.components.rememberConfirmHaptic
+import com.openmonetis.core.designsystem.components.OpenMonetisSuccessBar
 import com.openmonetis.core.designsystem.components.OpenMonetisSecondaryButton
 import com.openmonetis.core.designsystem.components.OpenMonetisStatusBanner
 import com.openmonetis.core.designsystem.components.OpenMonetisSurfaceCard
@@ -119,6 +156,45 @@ fun TransactionComposerScreen(
 
     var showNewTagDialog by remember { mutableStateOf(false) }
     var newTagName by remember { mutableStateOf("") }
+    var showDiscardDialog by remember { mutableStateOf(false) }
+    var showCategorySheet by remember { mutableStateOf(false) }
+
+    // Closing (X or system back) never throws typed data away silently.
+    val requestClose: () -> Unit = {
+        if (viewModel.hasUnsavedChanges()) showDiscardDialog = true else onClose()
+    }
+    BackHandler(onBack = requestClose)
+
+    // Each card can be scrolled into view when the first validation error sits inside it.
+    val amountSection = remember { BringIntoViewRequester() }
+    val detailsSection = remember { BringIntoViewRequester() }
+    val classificationSection = remember { BringIntoViewRequester() }
+    val paymentSection = remember { BringIntoViewRequester() }
+    val rejectHaptic = rememberRejectHaptic()
+    LaunchedEffect(uiState.validationAttempt) {
+        if (uiState.validationAttempt == 0) return@LaunchedEffect
+        rejectHaptic()
+        val errors = uiState.fieldErrors
+        val target = when {
+            ComposerField.AMOUNT in errors -> amountSection
+            ComposerField.NAME in errors -> detailsSection
+            ComposerField.CATEGORY in errors || ComposerField.SPLIT in errors -> classificationSection
+            else -> paymentSection
+        }
+        target.bringIntoView()
+    }
+
+    // A new manual entry starts where the user starts: typing the amount.
+    val amountFocus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) {
+        val state = viewModel.uiState.value
+        if (state.editingRecordId == null && state.inboxItemId == null && state.amountInput.isEmpty()) {
+            kotlinx.coroutines.delay(280L)
+            runCatching { amountFocus.requestFocus() }
+            keyboard?.show()
+        }
+    }
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
 
     val documentPickerLauncher = rememberLauncherForActivityResult(
@@ -137,10 +213,26 @@ fun TransactionComposerScreen(
         }
     }
 
+    // Peak moment of the app: the save is confirmed where the user tapped (haptic + check on the
+    // button) before the composer closes, instead of only a snackbar on the screen behind it.
+    val confirmHaptic = rememberConfirmHaptic()
+    val reducedMotionForSuccess = rememberPrefersReducedMotion()
+    var successLabel by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
-                is ComposerEvent.Submitted -> onSubmitted(event.message)
+                is ComposerEvent.Submitted -> {
+                    confirmHaptic()
+                    successLabel = when {
+                        event.queuedOffline -> "Salvo na fila de envio"
+                        uiState.editingRecordId != null -> "Alterações salvas"
+                        uiState.inboxItemId != null -> "Captura lançada"
+                        else -> "Lançamento salvo"
+                    }
+                    kotlinx.coroutines.delay(if (reducedMotionForSuccess) 250L else 650L)
+                    onSubmitted(event.message)
+                    successLabel = null
+                }
             }
         }
     }
@@ -191,14 +283,16 @@ fun TransactionComposerScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // 1. Centered Hero Card: Type selector + Hero masked BRL amount
-            OpenMonetisSurfaceCard(contentPadding = PaddingValues(18.dp)) {
+            OpenMonetisSurfaceCard(
+                modifier = Modifier.bringIntoViewRequester(amountSection),
+                contentPadding = PaddingValues(16.dp),
+            ) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    ComposerSegmentedRow(
-                        options = ComposerType.entries.map { it to it.label },
+                    ComposerTypeSelector(
                         selected = uiState.type,
                         onSelected = viewModel::onTypeSelected,
                     )
@@ -236,7 +330,10 @@ fun TransactionComposerScreen(
                                 value = currencyTextFieldValue(uiState.amountInput),
                                 onValueChange = { next -> viewModel.onAmountChanged(next.text) },
                                 singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Number,
+                                    imeAction = ImeAction.Next,
+                                ),
                                 textStyle = MaterialTheme.typography.displaySmall.asTabularMono().copy(
                                     fontSize = 38.sp,
                                     fontWeight = FontWeight.Bold,
@@ -246,7 +343,8 @@ fun TransactionComposerScreen(
                                 cursorBrush = SolidColor(colors.brandStrong),
                                 modifier = Modifier
                                     .width(IntrinsicSize.Min)
-                                    .widthIn(min = 104.dp),
+                                    .widthIn(min = 104.dp)
+                                    .focusRequester(amountFocus),
                                 decorationBox = { inner ->
                                     Box(contentAlignment = Alignment.Center) {
                                         if (uiState.amountInput.isEmpty()) {
@@ -265,21 +363,29 @@ fun TransactionComposerScreen(
                                 },
                             )
                         }
+                        ComposerFieldError(uiState.fieldErrors[ComposerField.AMOUNT])
                     }
                 }
             }
 
             // 2. Details Card: Description + Establishment suggestions + Date Picker ("10 de Dez. 2026") + Settled
-            OpenMonetisSurfaceCard(contentPadding = PaddingValues(16.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            OpenMonetisSurfaceCard(
+                modifier = Modifier.bringIntoViewRequester(detailsSection),
+                contentPadding = PaddingValues(16.dp),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     OpenMonetisTextField(
                         value = uiState.name,
                         onValueChange = viewModel::onNameChanged,
                         label = "Descrição ou estabelecimento",
                         placeholder = "Ex.: Uber, Padaria, Salário",
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        isError = ComposerField.NAME in uiState.fieldErrors,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                            imeAction = ImeAction.Done,
+                        ),
                         leadingIcon = {
-                            Box(modifier = Modifier.padding(start = 6.dp)) {
+                            Box(modifier = Modifier.padding(start = 8.dp)) {
                                 OpenMonetisBrandLogo(
                                     logo = uiState.resolvedEstablishmentLogo,
                                     fallbackIcon = Icons.Outlined.Storefront,
@@ -288,6 +394,7 @@ fun TransactionComposerScreen(
                             }
                         },
                     )
+                    ComposerFieldError(uiState.fieldErrors[ComposerField.NAME])
 
                     if (uiState.establishmentSearchResults.isNotEmpty()) {
                         Row(
@@ -303,7 +410,7 @@ fun TransactionComposerScreen(
                                         .background(colors.background)
                                         .border(1.dp, colors.border, RoundedCornerShape(OpenMonetisRadii.Pill))
                                         .clickable { viewModel.onSelectEstablishmentLogoResult(result) }
-                                        .padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+                                        .padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
@@ -334,9 +441,9 @@ fun TransactionComposerScreen(
                                         .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
                                         .background(colors.secondary)
                                         .clickable { viewModel.onSelectRecentEstablishment(place) }
-                                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     if (cachedLogo != null) {
                                         OpenMonetisBrandLogo(
@@ -365,11 +472,17 @@ fun TransactionComposerScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "Data do pagamento",
+                                // Names the date the way this entry is lived: bought, paid, received, moved.
+                                text = when {
+                                    isTransfer -> "Data da transferência"
+                                    uiState.type == ComposerType.INCOME -> "Data do recebimento"
+                                    isCreditCard -> "Data da compra"
+                                    else -> "Data do pagamento"
+                                },
                                 style = MaterialTheme.typography.labelLarge,
                                 color = colors.foreground,
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 QuickDateChip(
                                     label = "Hoje",
                                     selected = uiState.purchaseDate == today,
@@ -430,8 +543,198 @@ fun TransactionComposerScreen(
                 }
             }
 
-            // 3. Payment & Origin Card
-            OpenMonetisSurfaceCard(contentPadding = PaddingValues(16.dp)) {
+            // 3. Classification Card: Category + People/Splits (decided per entry, so it comes first)
+            if (!isTransfer) {
+                OpenMonetisSurfaceCard(
+                    modifier = Modifier.bringIntoViewRequester(classificationSection),
+                    contentPadding = PaddingValues(16.dp),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        if (filteredCategories.isNotEmpty()) {
+                            ComposerCategoryPicker(
+                                categories = filteredCategories,
+                                recentCategoryIds = uiState.recentCategoryIds,
+                                selectedCategoryId = uiState.selectedCategoryId,
+                                suggestionSource = uiState.categorySuggestionSource,
+                                error = uiState.fieldErrors[ComposerField.CATEGORY],
+                                onSelect = viewModel::onCategorySelected,
+                                onShowAll = { showCategorySheet = true },
+                            )
+                        }
+
+                        if (uiState.catalogs.people.isNotEmpty()) {
+                            if (filteredCategories.isNotEmpty()) {
+                                HorizontalDivider(color = colors.border)
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    ComposerSectionTitle("Pessoa")
+                                    if (uiState.catalogs.people.size >= 2) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            Text(
+                                                text = "Dividir",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = colors.mutedForeground,
+                                            )
+                                            Switch(
+                                                checked = uiState.isSplitEnabled,
+                                                onCheckedChange = viewModel::onToggleSplitEnabled,
+                                                colors = SwitchDefaults.colors(
+                                                    checkedThumbColor = colors.primaryForeground,
+                                                    checkedTrackColor = colors.primary,
+                                                    uncheckedThumbColor = colors.mutedForeground,
+                                                    uncheckedTrackColor = colors.secondary,
+                                                    uncheckedBorderColor = colors.border,
+                                                ),
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    uiState.catalogs.people.forEach { person ->
+                                        val isSelected = if (uiState.isSplitEnabled) {
+                                            uiState.splitDrafts.any { it.personId == person.id }
+                                        } else {
+                                            uiState.selectedPersonId == person.id
+                                        }
+                                        Row(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
+                                                .background(if (isSelected) colors.accent else colors.background)
+                                                .border(
+                                                    width = if (isSelected) 1.5.dp else 1.dp,
+                                                    color = if (isSelected) colors.brandStrong else colors.border,
+                                                    shape = RoundedCornerShape(OpenMonetisRadii.Pill),
+                                                )
+                                                .clickable {
+                                                    if (uiState.isSplitEnabled) {
+                                                        viewModel.onTogglePersonInSplit(person.id)
+                                                    } else {
+                                                        viewModel.onPersonSelected(person.id)
+                                                    }
+                                                }
+                                                .padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            OpenMonetisPersonAvatar(
+                                                name = person.name,
+                                                avatarUrl = person.effectiveAvatarUrl,
+                                                size = 30.dp,
+                                            )
+                                            Text(
+                                                text = person.name,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = colors.foreground,
+                                            )
+                                        }
+                                    }
+                                }
+
+                                AnimatedVisibility(visible = uiState.isSplitEnabled && uiState.splitDrafts.isNotEmpty()) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(OpenMonetisRadii.Control))
+                                            .background(colors.background)
+                                            .border(1.dp, colors.border, RoundedCornerShape(OpenMonetisRadii.Control))
+                                            .padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        uiState.splitDrafts.forEach { draft ->
+                                            val person = uiState.catalogs.people.firstOrNull { it.id == draft.personId }
+                                            if (person != null) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                                ) {
+                                                    OpenMonetisPersonAvatar(
+                                                        name = person.name,
+                                                        avatarUrl = person.effectiveAvatarUrl,
+                                                        size = 32.dp,
+                                                    )
+                                                    Text(
+                                                        text = person.name,
+                                                        style = MaterialTheme.typography.titleSmall,
+                                                        color = colors.foreground,
+                                                        modifier = Modifier.weight(1f),
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .width(126.dp)
+                                                            .clip(RoundedCornerShape(10.dp))
+                                                            .background(colors.card)
+                                                            .border(1.dp, colors.border, RoundedCornerShape(10.dp))
+                                                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                                    ) {
+                                                        Text(
+                                                            text = "R$",
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = colors.mutedForeground,
+                                                        )
+                                                        BasicTextField(
+                                                            value = currencyTextFieldValue(draft.amountInput),
+                                                            onValueChange = { next ->
+                                                                viewModel.onSplitAmountChanged(person.id, next.text)
+                                                            },
+                                                            singleLine = true,
+                                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                            textStyle = MaterialTheme.typography.titleSmall.asTabularMono().copy(
+                                                                color = colors.foreground,
+                                                                textAlign = TextAlign.End,
+                                                            ),
+                                                            cursorBrush = SolidColor(colors.brandStrong),
+                                                            modifier = Modifier.weight(1f),
+                                                            decorationBox = { inner ->
+                                                                Box(contentAlignment = Alignment.CenterEnd) {
+                                                                    if (draft.amountInput.isEmpty()) {
+                                                                        Text(
+                                                                            text = "0,00",
+                                                                            style = MaterialTheme.typography.titleSmall.asTabularMono(),
+                                                                            color = colors.mutedForeground.copy(alpha = 0.5f),
+                                                                        )
+                                                                    }
+                                                                    inner()
+                                                                }
+                                                            },
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                ComposerFieldError(uiState.fieldErrors[ComposerField.SPLIT])
+                            }
+                        }
+
+                    }
+                }
+            }
+
+            // 4. Payment & Origin Card (usually the saved default)
+            OpenMonetisSurfaceCard(
+                modifier = Modifier.bringIntoViewRequester(paymentSection),
+                contentPadding = PaddingValues(16.dp),
+            ) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     if (!isTransfer) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -467,6 +770,7 @@ fun TransactionComposerScreen(
                             onSelectDestination = viewModel::onDestinationAccountSelected,
                             onSwap = viewModel::swapTransferAccounts,
                         )
+                        ComposerFieldError(uiState.fieldErrors[ComposerField.TRANSFER_ACCOUNTS])
                     } else if (isCreditCard) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             ComposerSectionTitle("Cartão")
@@ -474,7 +778,7 @@ fun TransactionComposerScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 uiState.catalogs.cards.forEach { card ->
                                     val isSelected = card.id == uiState.selectedCardId
@@ -488,9 +792,9 @@ fun TransactionComposerScreen(
                                                 shape = RoundedCornerShape(OpenMonetisRadii.Control),
                                             )
                                             .clickable { viewModel.onCardSelected(card.id) }
-                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                            .padding(horizontal = 12.dp, vertical = 12.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     ) {
                                         OpenMonetisBrandLogo(
                                             logo = card.logo,
@@ -507,6 +811,7 @@ fun TransactionComposerScreen(
                                     }
                                 }
                             }
+                            ComposerFieldError(uiState.fieldErrors[ComposerField.CARD])
                         }
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -516,12 +821,13 @@ fun TransactionComposerScreen(
                                 selectedId = uiState.selectedAccountId,
                                 onSelected = viewModel::onAccountSelected,
                             )
+                            ComposerFieldError(uiState.fieldErrors[ComposerField.ACCOUNT])
                         }
                     }
 
                     if (!isEditing) {
                         HorizontalDivider(color = colors.border)
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             ComposerSectionTitle("Condição")
                             val conditions = if (isTransfer) {
                                 listOf(ComposerCondition.SINGLE, ComposerCondition.RECURRING)
@@ -599,200 +905,53 @@ fun TransactionComposerScreen(
                 }
             }
 
-            // 4. Classification Card: Category + People/Splits + Tags
-            if (!isTransfer) {
-                OpenMonetisSurfaceCard(contentPadding = PaddingValues(16.dp)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        if (filteredCategories.isNotEmpty()) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                ComposerSectionTitle("Categoria")
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState()),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    filteredCategories.forEach { category ->
-                                        val displayName = if (!category.parentName.isNullOrBlank()) {
-                                            "${category.parentName} · ${category.name}"
-                                        } else {
-                                            category.name
-                                        }
-                                        SelectablePill(
-                                            label = displayName,
-                                            selected = uiState.selectedCategoryId == category.id,
-                                            onClick = { viewModel.onCategorySelected(category.id) },
-                                        )
-                                    }
-                                }
-                            }
+            // 5. Extras Card: tags, receipts and note stay one tap away (progressive disclosure), so
+            // the quick path is amount → description → category → save. Opens by itself when used.
+            val extrasCount = uiState.selectedTagIds.size + uiState.attachments.size +
+                (if (uiState.note.isNotBlank()) 1 else 0)
+            var extrasExpanded by rememberSaveable { mutableStateOf(false) }
+            val showExtras = extrasExpanded || extrasCount > 0 || uiState.isPreparingAttachment
+            OpenMonetisSurfaceCard(contentPadding = PaddingValues(16.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = extrasCount == 0) { extrasExpanded = !extrasExpanded }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "Mais detalhes",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = colors.foreground,
+                            )
+                            Text(
+                                text = if (extrasCount > 0) {
+                                    listOfNotNull(
+                                        uiState.selectedTagIds.size.takeIf { it > 0 }?.let { if (it == 1) "1 etiqueta" else "$it etiquetas" },
+                                        uiState.attachments.size.takeIf { it > 0 }?.let { if (it == 1) "1 comprovante" else "$it comprovantes" },
+                                        "observação".takeIf { uiState.note.isNotBlank() },
+                                    ).joinToString(" · ")
+                                } else {
+                                    "Etiquetas, comprovantes e observação"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.mutedForeground,
+                            )
                         }
-
-                        if (uiState.catalogs.people.isNotEmpty()) {
-                            if (filteredCategories.isNotEmpty()) {
-                                HorizontalDivider(color = colors.border)
-                            }
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    ComposerSectionTitle("Pessoa")
-                                    if (uiState.catalogs.people.size >= 2) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        ) {
-                                            Text(
-                                                text = "Dividir",
-                                                style = MaterialTheme.typography.labelLarge,
-                                                color = colors.mutedForeground,
-                                            )
-                                            Switch(
-                                                checked = uiState.isSplitEnabled,
-                                                onCheckedChange = viewModel::onToggleSplitEnabled,
-                                                colors = SwitchDefaults.colors(
-                                                    checkedThumbColor = colors.primaryForeground,
-                                                    checkedTrackColor = colors.primary,
-                                                    uncheckedThumbColor = colors.mutedForeground,
-                                                    uncheckedTrackColor = colors.secondary,
-                                                    uncheckedBorderColor = colors.border,
-                                                ),
-                                            )
-                                        }
-                                    }
-                                }
-
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState()),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                ) {
-                                    uiState.catalogs.people.forEach { person ->
-                                        val isSelected = if (uiState.isSplitEnabled) {
-                                            uiState.splitDrafts.any { it.personId == person.id }
-                                        } else {
-                                            uiState.selectedPersonId == person.id
-                                        }
-                                        Row(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
-                                                .background(if (isSelected) colors.accent else colors.background)
-                                                .border(
-                                                    width = if (isSelected) 1.5.dp else 1.dp,
-                                                    color = if (isSelected) colors.brandStrong else colors.border,
-                                                    shape = RoundedCornerShape(OpenMonetisRadii.Pill),
-                                                )
-                                                .clickable {
-                                                    if (uiState.isSplitEnabled) {
-                                                        viewModel.onTogglePersonInSplit(person.id)
-                                                    } else {
-                                                        viewModel.onPersonSelected(person.id)
-                                                    }
-                                                }
-                                                .padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        ) {
-                                            OpenMonetisPersonAvatar(
-                                                name = person.name,
-                                                avatarUrl = person.effectiveAvatarUrl,
-                                                size = 30.dp,
-                                            )
-                                            Text(
-                                                text = person.name,
-                                                style = MaterialTheme.typography.labelLarge,
-                                                color = colors.foreground,
-                                            )
-                                        }
-                                    }
-                                }
-
-                                AnimatedVisibility(visible = uiState.isSplitEnabled && uiState.splitDrafts.isNotEmpty()) {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(OpenMonetisRadii.Control))
-                                            .background(colors.background)
-                                            .border(1.dp, colors.border, RoundedCornerShape(OpenMonetisRadii.Control))
-                                            .padding(12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                                    ) {
-                                        uiState.splitDrafts.forEach { draft ->
-                                            val person = uiState.catalogs.people.firstOrNull { it.id == draft.personId }
-                                            if (person != null) {
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                                ) {
-                                                    OpenMonetisPersonAvatar(
-                                                        name = person.name,
-                                                        avatarUrl = person.effectiveAvatarUrl,
-                                                        size = 32.dp,
-                                                    )
-                                                    Text(
-                                                        text = person.name,
-                                                        style = MaterialTheme.typography.titleSmall,
-                                                        color = colors.foreground,
-                                                        modifier = Modifier.weight(1f),
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis,
-                                                    )
-                                                    Row(
-                                                        modifier = Modifier
-                                                            .width(126.dp)
-                                                            .clip(RoundedCornerShape(10.dp))
-                                                            .background(colors.card)
-                                                            .border(1.dp, colors.border, RoundedCornerShape(10.dp))
-                                                            .padding(horizontal = 10.dp, vertical = 9.dp),
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                                    ) {
-                                                        Text(
-                                                            text = "R$",
-                                                            style = MaterialTheme.typography.labelSmall,
-                                                            color = colors.mutedForeground,
-                                                        )
-                                                        BasicTextField(
-                                                            value = currencyTextFieldValue(draft.amountInput),
-                                                            onValueChange = { next ->
-                                                                viewModel.onSplitAmountChanged(person.id, next.text)
-                                                            },
-                                                            singleLine = true,
-                                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                                            textStyle = MaterialTheme.typography.titleSmall.asTabularMono().copy(
-                                                                color = colors.foreground,
-                                                                textAlign = TextAlign.End,
-                                                            ),
-                                                            cursorBrush = SolidColor(colors.brandStrong),
-                                                            modifier = Modifier.weight(1f),
-                                                            decorationBox = { inner ->
-                                                                Box(contentAlignment = Alignment.CenterEnd) {
-                                                                    if (draft.amountInput.isEmpty()) {
-                                                                        Text(
-                                                                            text = "0,00",
-                                                                            style = MaterialTheme.typography.titleSmall.asTabularMono(),
-                                                                            color = colors.mutedForeground.copy(alpha = 0.5f),
-                                                                        )
-                                                                    }
-                                                                    inner()
-                                                                }
-                                                            },
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                        if (extrasCount == 0) {
+                            Icon(
+                                imageVector = if (showExtras) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                contentDescription = if (showExtras) "Recolher detalhes" else "Mostrar detalhes",
+                                tint = colors.mutedForeground,
+                            )
                         }
+                    }
 
-                        HorizontalDivider(color = colors.border)
-
+                    AnimatedVisibility(visible = showExtras) {
+                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         // Tags + inline creation
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             ComposerSectionTitle("Etiquetas")
@@ -814,7 +973,7 @@ fun TransactionComposerScreen(
                                         .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
                                         .background(colors.secondary)
                                         .clickable { showNewTagDialog = true }
-                                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                                        .padding(horizontal = 16.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
@@ -832,14 +991,10 @@ fun TransactionComposerScreen(
                                 }
                             }
                         }
-                    }
-                }
-            }
 
-            // 5. Extras Card: Attachments + Note + Series Scope
-            OpenMonetisSurfaceCard(contentPadding = PaddingValues(16.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            HorizontalDivider(color = colors.border)
+
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         ComposerSectionTitle("Comprovantes")
                         if (uiState.attachments.isNotEmpty()) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -850,9 +1005,9 @@ fun TransactionComposerScreen(
                                             .clip(RoundedCornerShape(OpenMonetisRadii.Control))
                                             .background(colors.background)
                                             .border(1.dp, colors.border, RoundedCornerShape(OpenMonetisRadii.Control))
-                                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                                            .padding(horizontal = 16.dp, vertical = 12.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     ) {
                                         Icon(
                                             imageVector = if (att.mimeType == "application/pdf") {
@@ -874,7 +1029,7 @@ fun TransactionComposerScreen(
                                         )
                                         IconButton(
                                             onClick = { viewModel.removeAttachment(att) },
-                                            modifier = Modifier.size(32.dp),
+                                            modifier = Modifier.size(44.dp),
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Outlined.Close,
@@ -890,7 +1045,7 @@ fun TransactionComposerScreen(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             OpenMonetisSecondaryButton(
                                 text = "Anexos",
@@ -931,6 +1086,9 @@ fun TransactionComposerScreen(
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     )
 
+                        }
+                    }
+
                     if (isEditing && uiState.supportsSeriesScope) {
                         HorizontalDivider(color = colors.border)
                         Column(
@@ -960,7 +1118,7 @@ fun TransactionComposerScreen(
                                                 shape = RoundedCornerShape(OpenMonetisRadii.Pill),
                                             )
                                             .clickable { viewModel.onEditScopeSelected(scope) }
-                                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                                            .padding(horizontal = 8.dp, vertical = 12.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Text(
@@ -978,12 +1136,6 @@ fun TransactionComposerScreen(
                 }
             }
 
-            AnimatedVisibility(visible = !uiState.errorMessage.isNullOrBlank()) {
-                OpenMonetisStatusBanner(
-                    message = uiState.errorMessage.orEmpty(),
-                    tone = BannerTone.ERROR,
-                )
-            }
         }
 
         // Top floating Haze bar
@@ -996,7 +1148,7 @@ fun TransactionComposerScreen(
             subtitle = uiState.inboxSourceLabel,
             hazeState = hazeState,
             navigationIcon = {
-                IconButton(onClick = onClose) {
+                IconButton(onClick = requestClose) {
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = "Fechar",
@@ -1021,19 +1173,69 @@ fun TransactionComposerScreen(
                     bottom = navBottom + 14.dp,
                 ),
         ) {
-            OpenMonetisPrimaryButton(
-                text = when {
-                    uiState.isSubmitting -> "Salvando..."
-                    isEditing -> "Salvar alterações"
-                    uiState.inboxItemId != null -> "Confirmar e lançar"
-                    else -> "Salvar lançamento"
-                },
-                onClick = viewModel::onSubmit,
-                loading = uiState.isSubmitting,
-                enabled = !uiState.isPreparingAttachment,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Errors from the server show right above the button the user just tapped.
+            AnimatedVisibility(visible = !uiState.errorMessage.isNullOrBlank()) {
+                OpenMonetisStatusBanner(
+                    message = uiState.errorMessage.orEmpty(),
+                    tone = BannerTone.ERROR,
+                )
+            }
+            val currentSuccessLabel = successLabel
+            if (currentSuccessLabel != null) {
+                OpenMonetisSuccessBar(text = currentSuccessLabel)
+            } else {
+                OpenMonetisPrimaryButton(
+                    text = when {
+                        uiState.isSubmitting -> "Salvando..."
+                        isEditing -> "Salvar alterações"
+                        uiState.inboxItemId != null -> "Confirmar e lançar"
+                        else -> "Salvar lançamento"
+                    },
+                    onClick = viewModel::onSubmit,
+                    loading = uiState.isSubmitting,
+                    enabled = !uiState.isPreparingAttachment,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            }
         }
+    }
+
+    if (showDiscardDialog) {
+        AlertDialog(
+            onDismissRequest = { showDiscardDialog = false },
+            containerColor = colors.card,
+            titleContentColor = colors.foreground,
+            textContentColor = colors.mutedForeground,
+            title = { Text(if (isEditing) "Descartar alterações?" else "Descartar lançamento?") },
+            text = { Text("O que você preencheu será perdido.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDiscardDialog = false
+                    onClose()
+                }) {
+                    Text("Descartar", color = colors.destructive, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiscardDialog = false }) {
+                    Text("Continuar editando", color = colors.foreground)
+                }
+            },
+        )
+    }
+
+    if (showCategorySheet) {
+        ComposerCategorySheet(
+            categories = filteredCategories,
+            selectedCategoryId = uiState.selectedCategoryId,
+            onSelect = { id ->
+                viewModel.onCategorySelected(id)
+                showCategorySheet = false
+            },
+            onDismiss = { showCategorySheet = false },
+        )
     }
 
     if (showNewTagDialog) {
@@ -1089,7 +1291,7 @@ private fun QuickDateChip(
                 shape = RoundedCornerShape(OpenMonetisRadii.Pill),
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .padding(horizontal = 12.dp, vertical = 4.dp),
     ) {
         Text(
             text = label,
@@ -1132,7 +1334,7 @@ private fun TransferFromToStackedCards(
     val sourceAccount = accounts.firstOrNull { it.id == sourceAccountId }
     val destinationAccount = accounts.firstOrNull { it.id == destinationAccountId }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 TransferAccountBlock(
@@ -1219,7 +1421,7 @@ private fun TransferAccountBlock(
                 shape = shape,
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -1269,7 +1471,7 @@ private fun AccountLogoPickerRow(
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         accounts.forEach { account ->
             val isSelected = account.id == selectedId
@@ -1283,9 +1485,9 @@ private fun AccountLogoPickerRow(
                         shape = RoundedCornerShape(OpenMonetisRadii.Control),
                     )
                     .clickable { onSelected(account.id) }
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 OpenMonetisBrandLogo(
                     logo = account.logo,
@@ -1328,7 +1530,7 @@ private fun SelectablePill(
                 shape = RoundedCornerShape(OpenMonetisRadii.Pill),
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 9.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Text(
             text = label,
@@ -1371,7 +1573,7 @@ private fun <T> ComposerSegmentedRow(
                         },
                     )
                     .clickable { onSelected(value) }
-                    .padding(vertical = 10.dp),
+                    .padding(vertical = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -1380,6 +1582,330 @@ private fun <T> ComposerSegmentedRow(
                     color = if (isSelected) colors.foreground else colors.mutedForeground,
                     maxLines = 1,
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Entry type switch: a tinted indicator slides to the chosen type, which takes the same colour the
+ * amount uses (expense red, income green, transfer blue) and the icons of the home quick actions,
+ * so the choice reads at a glance and the change is felt (tick haptic) as well as seen.
+ */
+@Composable
+private fun ComposerTypeSelector(
+    selected: ComposerType,
+    onSelected: (ComposerType) -> Unit,
+) {
+    val colors = OpenMonetisTheme.colors
+    val haptic = LocalHapticFeedback.current
+    val reducedMotion = rememberPrefersReducedMotion()
+    val types = ComposerType.entries
+    val selectedIndex = types.indexOf(selected)
+
+    fun accentOf(type: ComposerType) = when (type) {
+        ComposerType.EXPENSE -> colors.destructive
+        ComposerType.INCOME -> colors.success
+        ComposerType.TRANSFER -> colors.info
+    }
+    fun iconOf(type: ComposerType) = when (type) {
+        ComposerType.EXPENSE -> LucideIcons.ArrowUpRight
+        ComposerType.INCOME -> LucideIcons.ArrowDownLeft
+        ComposerType.TRANSFER -> LucideIcons.ArrowLeftRight
+    }
+    fun labelOf(type: ComposerType) = when (type) {
+        ComposerType.EXPENSE -> "Despesa"
+        ComposerType.INCOME -> "Receita"
+        // Same wording as the home quick action; "Transferência" + icon does not fit a third.
+        ComposerType.TRANSFER -> "Transferir"
+    }
+
+    val indicatorPosition by animateFloatAsState(
+        targetValue = selectedIndex.toFloat(),
+        animationSpec = if (reducedMotion) {
+            snap()
+        } else {
+            spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow)
+        },
+        label = "composerTypeIndicator",
+    )
+    val accent by animateColorAsState(
+        targetValue = accentOf(selected),
+        animationSpec = if (reducedMotion) snap() else tween(OpenMonetisMotion.DurationBaseMs),
+        label = "composerTypeAccent",
+    )
+    val innerRadius = OpenMonetisRadii.concentricInner(OpenMonetisRadii.Control, 4.dp)
+
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(OpenMonetisRadii.Control))
+            .background(colors.secondary)
+            .padding(4.dp)
+            .selectableGroup(),
+    ) {
+        val segmentWidth = maxWidth / types.size
+        // Sliding indicator under the labels (one element that moves, not three that blink).
+        Box(
+            modifier = Modifier
+                .offset { IntOffset((segmentWidth * indicatorPosition).roundToPx(), 0) }
+                .width(segmentWidth)
+                .height(48.dp)
+                .clip(RoundedCornerShape(innerRadius))
+                .background(colors.card)
+                .background(accent.copy(alpha = if (colors.isDark) 0.18f else 0.10f))
+                .border(1.dp, accent.copy(alpha = 0.32f), RoundedCornerShape(innerRadius)),
+        )
+        Row(modifier = Modifier.fillMaxWidth()) {
+            types.forEach { type ->
+                val isSelected = type == selected
+                val contentColor by animateColorAsState(
+                    targetValue = if (isSelected) accentOf(type) else colors.mutedForeground,
+                    animationSpec = if (reducedMotion) snap() else tween(OpenMonetisMotion.DurationFastMs),
+                    label = "composerTypeContent",
+                )
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(innerRadius))
+                        .selectable(
+                            selected = isSelected,
+                            role = Role.Tab,
+                            onClick = {
+                                if (!isSelected) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSelected(type)
+                                }
+                            },
+                        ),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = iconOf(type),
+                        contentDescription = null,
+                        tint = contentColor,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = labelOf(type),
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                        ),
+                        color = contentColor,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Inline error under a field: says what to fix, where it is, and is announced by TalkBack. */
+@Composable
+private fun ComposerFieldError(message: String?) {
+    val colors = OpenMonetisTheme.colors
+    AnimatedVisibility(visible = message != null) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { liveRegion = LiveRegionMode.Polite },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.ErrorOutline,
+                contentDescription = null,
+                tint = colors.destructive,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = message.orEmpty(),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.destructive,
+            )
+        }
+    }
+}
+
+private fun CategoryItem.displayName(): String =
+    if (!parentName.isNullOrBlank()) "$parentName · $name" else name
+
+/**
+ * Category choice tuned for speed: the user's most used categories first (from the last two
+ * months), the current pick always visible, and the full searchable list one tap away.
+ */
+@Composable
+private fun ComposerCategoryPicker(
+    categories: List<CategoryItem>,
+    recentCategoryIds: List<String>,
+    selectedCategoryId: String?,
+    suggestionSource: String?,
+    error: String?,
+    onSelect: (String) -> Unit,
+    onShowAll: () -> Unit,
+) {
+    val colors = OpenMonetisTheme.colors
+    val quickPicks = remember(categories, recentCategoryIds, selectedCategoryId) {
+        val byId = categories.associateBy { it.id }
+        val ordered = LinkedHashSet<String>()
+        selectedCategoryId?.takeIf { it in byId }?.let { ordered += it }
+        recentCategoryIds.filter { it in byId }.forEach { ordered += it }
+        categories.forEach { if (ordered.size < 8) ordered += it.id }
+        ordered.take(8).mapNotNull { byId[it] }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ComposerSectionTitle("Categoria")
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            quickPicks.forEach { category ->
+                SelectablePill(
+                    label = category.displayName(),
+                    selected = selectedCategoryId == category.id,
+                    onClick = { onSelect(category.id) },
+                )
+            }
+            if (categories.size > quickPicks.size) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(OpenMonetisRadii.Pill))
+                        .background(colors.secondary)
+                        .clickable(onClick = onShowAll)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Search,
+                        contentDescription = null,
+                        tint = colors.brandStrong,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = "Todas (${categories.size})",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.brandStrong,
+                    )
+                }
+            }
+        }
+        if (suggestionSource != null && error == null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.History,
+                    contentDescription = null,
+                    tint = colors.mutedForeground,
+                    modifier = Modifier.size(14.dp),
+                )
+                Text(
+                    text = "Mesma categoria do último “$suggestionSource”",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.mutedForeground,
+                )
+            }
+        }
+        ComposerFieldError(error)
+    }
+}
+
+/** Full category list with search, grouped as "Pai · Filha", for anything beyond the quick picks. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ComposerCategorySheet(
+    categories: List<CategoryItem>,
+    selectedCategoryId: String?,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = OpenMonetisTheme.colors
+    var query by remember { mutableStateOf("") }
+    val filtered = remember(categories, query) {
+        val q = query.trim()
+        categories
+            .filter { q.isEmpty() || it.displayName().contains(q, ignoreCase = true) }
+            .sortedBy { it.displayName().lowercase() }
+    }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = colors.card,
+        contentColor = colors.foreground,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = "Escolha a categoria",
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.foreground,
+            )
+            OpenMonetisTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = "",
+                placeholder = "Buscar categoria",
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Outlined.Search,
+                        contentDescription = null,
+                        tint = colors.mutedForeground,
+                    )
+                },
+            )
+            if (filtered.isEmpty()) {
+                Text(
+                    text = "Nenhuma categoria com esse nome.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.mutedForeground,
+                    modifier = Modifier.padding(vertical = 16.dp),
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                filtered.forEach { category ->
+                    val isSelected = category.id == selectedCategoryId
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(OpenMonetisRadii.Control))
+                            .clickable { onSelect(category.id) }
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = category.displayName(),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.foreground,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (isSelected) {
+                            Icon(
+                                imageVector = Icons.Outlined.Check,
+                                contentDescription = "Selecionada",
+                                tint = colors.brandStrong,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                }
             }
         }
     }

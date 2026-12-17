@@ -62,6 +62,9 @@ enum class ComposerPaymentMethod(val apiValue: String, val label: String) {
     BENEFITS("benefits", "Benefício"),
 }
 
+/** Fields that can carry an inline validation error (shown next to the field, not only at the end). */
+enum class ComposerField { AMOUNT, NAME, CATEGORY, ACCOUNT, CARD, TRANSFER_ACCOUNTS, SPLIT }
+
 enum class ComposerRecurrenceFrequency(val apiValue: String, val label: String) {
     MONTHLY("monthly", "Mensal"),
     WEEKLY("weekly", "Semanal"),
@@ -121,6 +124,16 @@ data class TransactionComposerUiState(
     val isSubmitting: Boolean = false,
     val isCreatingTag: Boolean = false,
     val errorMessage: String? = null,
+    /** Inline errors per field from the last submit attempt; each clears when its field changes. */
+    val fieldErrors: Map<ComposerField, String> = emptyMap(),
+    /** Bumped on every failed submit so the screen scrolls to (and announces) the first error. */
+    val validationAttempt: Int = 0,
+    /** The user picked the category: history suggestions must not override it anymore. */
+    val isCategoryTouched: Boolean = false,
+    /** Set when the category came from the user's own last transaction with the same name. */
+    val categorySuggestionSource: String? = null,
+    /** Categories this user picked most in the last two months (cache only), most used first. */
+    val recentCategoryIds: List<String> = emptyList(),
 ) {
     val parsedAmount: Double?
         get() = amountInput
@@ -151,6 +164,81 @@ class TransactionComposerViewModel(
 
     private var installmentJob: Job? = null
     private var establishmentSearchJob: Job? = null
+
+    /** Cached transactions of this and last month: used only to suggest, never to compute. */
+    private var recentHistory: List<TransactionItem> = emptyList()
+
+    /** What the user typed is compared to this, so closing asks before throwing work away. */
+    private var baseline: TransactionComposerUiState? = null
+
+    fun hasUnsavedChanges(): Boolean {
+        val start = baseline ?: return false
+        val now = _uiState.value
+        if (now.isSubmitting) return false
+        return now.amountInput != start.amountInput ||
+            now.name.trim() != start.name.trim() ||
+            now.note.trim() != start.note.trim() ||
+            now.selectedTagIds != start.selectedTagIds ||
+            now.attachments.size != start.attachments.size ||
+            now.splitDrafts != start.splitDrafts ||
+            (now.isCategoryTouched && now.selectedCategoryId != start.selectedCategoryId)
+    }
+
+    private fun loadRecentHistory(period: String) {
+        viewModelScope.launch {
+            val currentPeriod = period.split("-").let { parts ->
+                val year = parts.getOrNull(0)?.toIntOrNull()
+                val month = parts.getOrNull(1)?.toIntOrNull()
+                if (year != null && month != null) YearMonthPeriod(year, month) else YearMonthPeriod.current()
+            }
+            val history = buildList {
+                listOf(currentPeriod, currentPeriod.previous()).forEach { p ->
+                    financialRepository.readCachedTransactions(p.apiValue)?.items?.let { addAll(it) }
+                }
+            }
+            recentHistory = history
+            _uiState.update { it.copy(recentCategoryIds = rankRecentCategories(it.type)) }
+            val name = _uiState.value.name
+            if (name.isNotBlank()) suggestCategoryFromHistory(name)
+        }
+    }
+
+    private fun rankRecentCategories(type: ComposerType): List<String> =
+        recentHistory
+            .filter { it.type == type.apiValue && !it.categoryId.isNullOrBlank() }
+            .groupingBy { it.categoryId!! }
+            .eachCount()
+            .entries
+            .sortedByDescending { it.value }
+            .map { it.key }
+            .take(8)
+
+    /**
+     * Same name as one of the user's recent transactions of this type: reuse that category until the
+     * user picks one (a convenience from local cache, the API stays the source of truth).
+     */
+    private fun suggestCategoryFromHistory(rawName: String) {
+        val state = _uiState.value
+        if (state.isCategoryTouched || state.type == ComposerType.TRANSFER) return
+        val name = rawName.trim()
+        if (name.length < 2) return
+        val match = recentHistory
+            .filter { it.type == state.type.apiValue && it.name.trim().equals(name, ignoreCase = true) }
+            .maxByOrNull { it.purchaseDate }
+            ?: return
+        val categoryId = match.categoryId?.takeIf { id -> state.catalogs.categories.any { it.id == id } } ?: return
+        _uiState.update {
+            if (it.isCategoryTouched) {
+                it
+            } else {
+                it.copy(
+                    selectedCategoryId = categoryId,
+                    categorySuggestionSource = match.name.trim(),
+                    fieldErrors = it.fieldErrors - ComposerField.CATEGORY,
+                )
+            }
+        }
+    }
 
     fun initialize(
         period: YearMonthPeriod = YearMonthPeriod.current(),
@@ -204,6 +292,8 @@ class TransactionComposerViewModel(
             purchaseDate = initialDate,
             isLoadingCatalogs = true,
         )
+        baseline = _uiState.value
+        recentHistory = emptyList()
 
         loadCatalogsAndDefaults(
             period = period.apiValue,
@@ -267,7 +357,11 @@ class TransactionComposerViewModel(
             isSplitEnabled = splitDrafts.size >= 2,
             splitDrafts = splitDrafts,
             isLoadingCatalogs = true,
+            // Editing keeps the saved category: it was chosen before, never replace it by a suggestion.
+            isCategoryTouched = true,
         )
+        baseline = _uiState.value
+        recentHistory = emptyList()
 
         loadCatalogsAndDefaults(period.apiValue, transaction.name)
     }
@@ -316,6 +410,8 @@ class TransactionComposerViewModel(
                 defaultCardId = prefs?.defaultCardId,
                 inboxItem = inboxItem,
             )
+
+            loadRecentHistory(period)
 
             if (initialName.isNotBlank()) {
                 val logo = composerRepository.lookupEstablishmentLogo(initialName)
@@ -371,8 +467,10 @@ class TransactionComposerViewModel(
                 ?: catalogs.cards.firstOrNull()?.id
             val resolvedDestinationId = state.destinationAccountId
                 ?: catalogs.accounts.firstOrNull { it.id != resolvedAccountId }?.id
+            // No silent default: as on the web, the user picks the category (recent ones come first),
+            // so nothing is saved under "the first category of the list" by accident.
             val resolvedCategoryId = state.selectedCategoryId
-                ?: catalogs.categories.firstOrNull { it.type == state.type.apiValue }?.id
+                ?.takeIf { id -> catalogs.categories.any { it.id == id } }
 
             state.copy(
                 catalogs = catalogs,
@@ -394,7 +492,9 @@ class TransactionComposerViewModel(
 
     fun onTypeSelected(type: ComposerType) {
         _uiState.update { state ->
-            val nextCategory = state.catalogs.categories.firstOrNull { it.type == type.apiValue }?.id
+            // Keep the category only if it belongs to the new type; otherwise the user picks again.
+            val nextCategory = state.selectedCategoryId
+                ?.takeIf { id -> state.catalogs.categories.any { it.id == id && it.type == type.apiValue } }
             val nextMethod = when (type) {
                 ComposerType.TRANSFER -> ComposerPaymentMethod.BANK_TRANSFER
                 ComposerType.INCOME -> if (state.paymentMethod == ComposerPaymentMethod.CREDIT_CARD) {
@@ -414,8 +514,11 @@ class TransactionComposerViewModel(
                 paymentMethod = nextMethod,
                 condition = nextCondition,
                 selectedCategoryId = if (type == ComposerType.TRANSFER) null else nextCategory,
+                categorySuggestionSource = if (nextCategory == null) null else state.categorySuggestionSource,
+                recentCategoryIds = rankRecentCategories(type),
                 isSplitEnabled = if (type == ComposerType.TRANSFER) false else state.isSplitEnabled,
                 errorMessage = null,
+                fieldErrors = emptyMap(),
             )
         }
     }
@@ -428,7 +531,13 @@ class TransactionComposerViewModel(
     }
 
     fun onPaymentMethodSelected(method: ComposerPaymentMethod) {
-        _uiState.update { it.copy(paymentMethod = method, errorMessage = null) }
+        _uiState.update {
+            it.copy(
+                paymentMethod = method,
+                errorMessage = null,
+                fieldErrors = it.fieldErrors - ComposerField.ACCOUNT - ComposerField.CARD,
+            )
+        }
     }
 
     fun onNameChanged(value: String) {
@@ -437,8 +546,10 @@ class TransactionComposerViewModel(
                 name = value,
                 pendingEstablishmentDomain = null,
                 errorMessage = null,
+                fieldErrors = it.fieldErrors - ComposerField.NAME,
             )
         }
+        suggestCategoryFromHistory(value)
         establishmentSearchJob?.cancel()
         val trimmed = value.trim()
         if (trimmed.length < 2) {
@@ -461,7 +572,10 @@ class TransactionComposerViewModel(
     }
 
     fun onSelectRecentEstablishment(name: String) {
-        _uiState.update { it.copy(name = name, establishmentSearchResults = emptyList()) }
+        _uiState.update {
+            it.copy(name = name, establishmentSearchResults = emptyList(), fieldErrors = it.fieldErrors - ComposerField.NAME)
+        }
+        suggestCategoryFromHistory(name)
         viewModelScope.launch {
             val logo = composerRepository.lookupEstablishmentLogo(name)
             _uiState.update { it.copy(resolvedEstablishmentLogo = logo) }
@@ -469,8 +583,10 @@ class TransactionComposerViewModel(
     }
 
     fun onSelectEstablishmentLogoResult(result: EstablishmentLogoResult) {
+        suggestCategoryFromHistory(result.name)
         _uiState.update {
             it.copy(
+                fieldErrors = it.fieldErrors - ComposerField.NAME,
                 name = result.name,
                 resolvedEstablishmentLogo = result.logoUrl,
                 pendingEstablishmentDomain = result.domain,
@@ -491,6 +607,7 @@ class TransactionComposerViewModel(
                 amountInput = masked,
                 splitDrafts = updatedSplits,
                 errorMessage = null,
+                fieldErrors = state.fieldErrors - ComposerField.AMOUNT - ComposerField.SPLIT,
             )
         }
         if (_uiState.value.condition == ComposerCondition.INSTALLMENT) {
@@ -527,11 +644,11 @@ class TransactionComposerViewModel(
     }
 
     fun onAccountSelected(accountId: String) {
-        _uiState.update { it.copy(selectedAccountId = accountId, errorMessage = null) }
+        _uiState.update { it.copy(selectedAccountId = accountId, errorMessage = null, fieldErrors = it.fieldErrors - ComposerField.ACCOUNT) }
     }
 
     fun onCardSelected(cardId: String) {
-        _uiState.update { it.copy(selectedCardId = cardId, errorMessage = null) }
+        _uiState.update { it.copy(selectedCardId = cardId, errorMessage = null, fieldErrors = it.fieldErrors - ComposerField.CARD) }
     }
 
     fun swapTransferAccounts() {
@@ -545,15 +662,23 @@ class TransactionComposerViewModel(
     }
 
     fun onSourceAccountSelected(accountId: String) {
-        _uiState.update { it.copy(sourceAccountId = accountId, errorMessage = null) }
+        _uiState.update { it.copy(sourceAccountId = accountId, errorMessage = null, fieldErrors = it.fieldErrors - ComposerField.TRANSFER_ACCOUNTS) }
     }
 
     fun onDestinationAccountSelected(accountId: String) {
-        _uiState.update { it.copy(destinationAccountId = accountId, errorMessage = null) }
+        _uiState.update { it.copy(destinationAccountId = accountId, errorMessage = null, fieldErrors = it.fieldErrors - ComposerField.TRANSFER_ACCOUNTS) }
     }
 
     fun onCategorySelected(categoryId: String) {
-        _uiState.update { it.copy(selectedCategoryId = categoryId, errorMessage = null) }
+        _uiState.update {
+            it.copy(
+                selectedCategoryId = categoryId,
+                isCategoryTouched = true,
+                categorySuggestionSource = null,
+                errorMessage = null,
+                fieldErrors = it.fieldErrors - ComposerField.CATEGORY,
+            )
+        }
     }
 
     fun onPersonSelected(personId: String) {
@@ -684,63 +809,61 @@ class TransactionComposerViewModel(
         val amount = state.parsedAmount
         val personId = state.selectedPersonId
 
-        if (name.isEmpty()) {
-            _uiState.update { it.copy(errorMessage = "Informe o nome ou estabelecimento.") }
-            return
+        val isTransfer = state.type == ComposerType.TRANSFER
+        val isCreditCard = !isTransfer && state.paymentMethod == ComposerPaymentMethod.CREDIT_CARD
+
+        // Every problem is reported at once, next to its own field (same wording as the web form).
+        val errors = linkedMapOf<ComposerField, String>()
+        if (amount == null || amount <= 0.0) errors[ComposerField.AMOUNT] = "Informe um valor maior que zero."
+        if (name.isEmpty()) errors[ComposerField.NAME] = "Informe uma descrição."
+        val hasCategoriesForType = state.catalogs.categories.any { it.type == state.type.apiValue }
+        if (!isTransfer && hasCategoriesForType && state.selectedCategoryId == null) {
+            errors[ComposerField.CATEGORY] = "Selecione uma categoria."
         }
-        if (amount == null || amount <= 0.0) {
-            _uiState.update { it.copy(errorMessage = "Informe um valor maior que zero.") }
+        if (isTransfer) {
+            if (state.sourceAccountId == null || state.destinationAccountId == null) {
+                errors[ComposerField.TRANSFER_ACCOUNTS] = "Selecione as contas de origem e destino."
+            } else if (state.sourceAccountId == state.destinationAccountId) {
+                errors[ComposerField.TRANSFER_ACCOUNTS] = "Escolha contas diferentes para a transferência."
+            }
+        } else if (isCreditCard && state.selectedCardId == null) {
+            errors[ComposerField.CARD] = "Selecione um cartão."
+        } else if (!isCreditCard && state.selectedAccountId == null) {
+            errors[ComposerField.ACCOUNT] = "Selecione uma conta."
+        }
+
+        var splitShares: List<TransactionSplitInput>? = null
+        if (state.isSplitEnabled && !isTransfer) {
+            val parsed = state.splitDrafts.mapNotNull { draft ->
+                val value = parseAmountString(draft.amountInput) ?: return@mapNotNull null
+                if (value <= 0.0) return@mapNotNull null
+                TransactionSplitInput(personId = draft.personId, amount = roundCents(value))
+            }
+            val sumCents = parsed.sumOf { (it.amount * 100).roundToInt() }
+            val totalCents = ((amount ?: 0.0) * 100).roundToInt()
+            when {
+                state.splitDrafts.size < 2 -> errors[ComposerField.SPLIT] = "Selecione pelo menos 2 pessoas para dividir."
+                parsed.size != state.splitDrafts.size -> errors[ComposerField.SPLIT] = "Preencha um valor válido para cada pessoa."
+                amount != null && sumCents != totalCents -> errors[ComposerField.SPLIT] = "A soma da divisão precisa ser igual ao valor total."
+                else -> splitShares = parsed
+            }
+        }
+
+        if (errors.isNotEmpty()) {
+            _uiState.update {
+                it.copy(
+                    fieldErrors = errors,
+                    errorMessage = null,
+                    validationAttempt = it.validationAttempt + 1,
+                )
+            }
             return
         }
         if (personId.isNullOrBlank()) {
             _uiState.update { it.copy(errorMessage = "Nenhuma pessoa disponível na conta.") }
             return
         }
-
-        val isTransfer = state.type == ComposerType.TRANSFER
-        val isCreditCard = !isTransfer && state.paymentMethod == ComposerPaymentMethod.CREDIT_CARD
-
-        if (isTransfer) {
-            if (state.sourceAccountId == null || state.destinationAccountId == null) {
-                _uiState.update { it.copy(errorMessage = "Selecione as contas de origem e destino.") }
-                return
-            }
-            if (state.sourceAccountId == state.destinationAccountId) {
-                _uiState.update { it.copy(errorMessage = "Escolha contas diferentes para a transferência.") }
-                return
-            }
-        } else if (isCreditCard && state.selectedCardId == null) {
-            _uiState.update { it.copy(errorMessage = "Selecione um cartão de crédito.") }
-            return
-        } else if (!isCreditCard && state.selectedAccountId == null) {
-            _uiState.update { it.copy(errorMessage = "Selecione uma conta.") }
-            return
-        }
-
-        val splitShares: List<TransactionSplitInput>? = if (state.isSplitEnabled && !isTransfer) {
-            if (state.splitDrafts.size < 2) {
-                _uiState.update { it.copy(errorMessage = "Selecione pelo menos 2 pessoas para dividir.") }
-                return
-            }
-            val parsed = state.splitDrafts.mapNotNull { draft ->
-                val value = parseAmountString(draft.amountInput) ?: return@mapNotNull null
-                if (value <= 0.0) return@mapNotNull null
-                TransactionSplitInput(personId = draft.personId, amount = roundCents(value))
-            }
-            if (parsed.size != state.splitDrafts.size) {
-                _uiState.update { it.copy(errorMessage = "Preencha um valor válido para cada pessoa.") }
-                return
-            }
-            val sumCents = parsed.sumOf { (it.amount * 100).roundToInt() }
-            val totalCents = (amount * 100).roundToInt()
-            if (sumCents != totalCents) {
-                _uiState.update { it.copy(errorMessage = "A soma da divisão precisa ser igual ao valor total.") }
-                return
-            }
-            parsed
-        } else {
-            null
-        }
+        amount ?: return
 
         val roundedAmount = roundCents(amount)
         val editingId = state.editingRecordId

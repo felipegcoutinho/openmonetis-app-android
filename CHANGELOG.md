@@ -13,6 +13,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Carteira, Categorias, Pessoas, Etiquetas e Anexos: listas vazias explicam o que fazer e oferecem o botão de cadastro.
 - Dívidas e Metas: celebração ao quitar uma dívida ou concluir uma meta.
 - Geral: vibração leve de confirmação ao concluir uma ação, como dar baixa ou pagar uma fatura.
+- Lançamentos: o formulário mostra o erro junto de cada campo, rola até o primeiro e pergunta antes de descartar o que foi preenchido.
+- Lançamentos: a categoria é sugerida pelo histórico do mesmo nome e escolhida numa lista com busca, com as mais usadas primeiro; nenhuma vem marcada por padrão.
+- Lançamentos: etiquetas, comprovantes e observação ficam num bloco recolhível, e salvar mostra uma confirmação animada.
 
 ### Alterado
 
