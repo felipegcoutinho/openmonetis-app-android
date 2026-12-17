@@ -389,6 +389,7 @@ data class CategoryTrendSubcategory(
     val icon: String? = null,
     val type: String = "expense",
     val totalAmount: Double = 0.0,
+    val averageAmount: Double = 0.0,
     val values: List<CategoryTrendValue> = emptyList(),
 )
 
@@ -404,11 +405,15 @@ data class CategoryTrendEntry(
     val averageAmount: Double = 0.0,
     val values: List<CategoryTrendValue> = emptyList(),
     val subcategories: List<CategoryTrendSubcategory> = emptyList(),
+    /** What was posted straight to this category, outside its subcategories. */
+    val directCategory: CategoryTrendSubcategory? = null,
 )
 
 @Serializable
 data class CategoryTrendsReport(
     val categories: List<CategoryTrendEntry> = emptyList(),
+    val periods: List<CategoryTrendPeriod> = emptyList(),
+    val summary: CategoryTrendsSummary = CategoryTrendsSummary(),
 )
 
 object OpenMonetisAvatarCatalog {

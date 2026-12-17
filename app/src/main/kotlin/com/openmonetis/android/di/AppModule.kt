@@ -15,6 +15,7 @@ import com.openmonetis.core.data.repository.FinancialRepository
 import com.openmonetis.core.data.repository.NotesRepository
 import com.openmonetis.core.data.repository.OrganizationRepository
 import com.openmonetis.core.data.repository.PlanningRepository
+import com.openmonetis.core.data.repository.ReportsRepository
 import com.openmonetis.core.data.repository.SettingsRepository
 import com.openmonetis.core.data.repository.TransactionComposerRepository
 import com.openmonetis.core.data.security.AppLockController
@@ -40,6 +41,10 @@ import com.openmonetis.feature.home.organization.TagsViewModel
 import com.openmonetis.feature.home.planning.BudgetsViewModel
 import com.openmonetis.feature.home.planning.DebtsViewModel
 import com.openmonetis.feature.home.planning.GoalsViewModel
+import com.openmonetis.feature.home.reports.CategoryTrendsReportViewModel
+import com.openmonetis.feature.home.reports.CommitmentsReportViewModel
+import com.openmonetis.feature.home.reports.InstallmentsReportViewModel
+import com.openmonetis.feature.home.reports.RecurringTransactionsReportViewModel
 import com.openmonetis.feature.home.settings.SettingsViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
@@ -135,6 +140,15 @@ val appModule = module {
     }
 
     single {
+        ReportsRepository(
+            apiClient = get(),
+            tokenStore = get(),
+            preferencesStore = get(),
+            database = get(),
+        )
+    }
+
+    single {
         TransactionComposerRepository(
             context = androidContext(),
             apiClient = get(),
@@ -217,6 +231,18 @@ val appModule = module {
     }
     viewModel {
         DebtsViewModel(planningRepository = get())
+    }
+    viewModel {
+        InstallmentsReportViewModel(reportsRepository = get())
+    }
+    viewModel {
+        RecurringTransactionsReportViewModel(reportsRepository = get())
+    }
+    viewModel {
+        CommitmentsReportViewModel(reportsRepository = get())
+    }
+    viewModel {
+        CategoryTrendsReportViewModel(reportsRepository = get())
     }
     viewModel {
         SettingsViewModel(

@@ -7,6 +7,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Unreleased]
 
+### Adicionado
+
+- Relatórios: no Menu, novas telas de Evolução por categoria, Compromissos futuros, Despesas parceladas e Despesas recorrentes, com consulta offline.
+
 ### Corrigido
 
 - Navegação: a barra inferior volta a desfocar o conteúdo que rola por baixo nas telas abertas pelo Menu.

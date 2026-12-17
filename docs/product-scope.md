@@ -51,11 +51,17 @@ Documento de referência consolidado a partir do planejamento inicial com o repo
 - **Calendário**, **Metas (`goals`)**, **Dívidas (`debts`)**, **Anotações/Tarefas (`notes`)** e **Estornos (`refunds`)**.
 - **Chat com Assistente de IA** (quando `AI_ENABLED=true` na instância).
 - Sincronização opcional das 35 paletas da conta (via exportação gerada do CSS do web).
+- **Relatórios de leitura** no Menu, com cache offline e todos os valores calculados pela API:
+  - **Evolução por categoria** (`GET /reports/category-trends`): despesas e receitas dos últimos 7 meses por categoria, com tendência em linha, variação sobre o mês anterior e subcategorias; o mês em foco muda ao tocar no gráfico. Filtro de categorias e exportação CSV ficam para depois.
+  - **Compromissos futuros** (`GET /reports/commitments`): comprometimento da receita, folga, próximo alívio e parcelamentos que terminam, em horizonte de 3 a 24 meses.
+  - **Despesas parceladas** (`GET /reports/installments`): saldo a pagar, próximos meses e cronograma de cada compra.
+  - **Despesas recorrentes** (`GET /recurring-transactions/report`): despesas e receitas recorrentes, projeção de 12 meses e situação de cada série.
+  - Simulações (compra e quitação), antecipação de parcelas e pausar/editar/encerrar recorrências permanecem no Web.
 
 ---
 
 ## Fora do escopo inicial (permanece no Web)
 - Importação/conciliação de extratos (`transactions/import`).
-- Relatórios analíticos complexos (`category-trends`, `commitments`, `financial-distribution`, etc.).
+- Relatórios analíticos complexos (`financial-distribution`, diagnóstico com IA, etc.).
 - Configurações administrativas pesadas (editor avançado de regras do Inbox, regras de vencimento, provedores/CLIs de IA, conexões/relatórios agendados por e-mail, reset/exportação).
 - Personalização dos 22 widgets do Dashboard web.

@@ -46,6 +46,10 @@ fun MenuTab(
     onOpenBudgets: () -> Unit = {},
     onOpenGoals: () -> Unit = {},
     onOpenDebts: () -> Unit = {},
+    onOpenInstallmentsReport: () -> Unit = {},
+    onOpenRecurringReport: () -> Unit = {},
+    onOpenCommitmentsReport: () -> Unit = {},
+    onOpenCategoryTrendsReport: () -> Unit = {},
     onOpenPeople: () -> Unit,
     onOpenCategories: () -> Unit,
     onOpenTags: () -> Unit,
@@ -169,6 +173,42 @@ fun MenuTab(
                         title = "Dívidas",
                         subtitle = "Dívidas, acordos e pagamentos",
                         onClick = onOpenDebts,
+                    )
+                }
+            }
+        }
+
+        // Relatórios (read-only analyses computed by the API, as in the web's "Relatórios" menu)
+        item(key = "menu_reports") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                MenuSectionHeader("Relatórios")
+                OpenMonetisSurfaceCard(contentPadding = PaddingValues(0.dp)) {
+                    MenuLinkRow(
+                        icon = LucideIcons.FileChartColumn,
+                        title = "Evolução por categoria",
+                        subtitle = "Gastos e receitas mês a mês",
+                        onClick = onOpenCategoryTrendsReport,
+                    )
+                    MenuDivider()
+                    MenuLinkRow(
+                        icon = LucideIcons.Gauge,
+                        title = "Compromissos futuros",
+                        subtitle = "Quanto da renda já está comprometido",
+                        onClick = onOpenCommitmentsReport,
+                    )
+                    MenuDivider()
+                    MenuLinkRow(
+                        icon = LucideIcons.CalendarClock,
+                        title = "Despesas parceladas",
+                        subtitle = "Acompanhe compras parceladas",
+                        onClick = onOpenInstallmentsReport,
+                    )
+                    MenuDivider()
+                    MenuLinkRow(
+                        icon = LucideIcons.RefreshCw,
+                        title = "Despesas recorrentes",
+                        subtitle = "Receitas e despesas que se repetem",
+                        onClick = onOpenRecurringReport,
                     )
                 }
             }

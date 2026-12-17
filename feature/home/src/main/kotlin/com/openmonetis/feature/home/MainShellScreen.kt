@@ -140,6 +140,14 @@ import com.openmonetis.feature.home.planning.DebtsScreen
 import com.openmonetis.feature.home.planning.DebtsViewModel
 import com.openmonetis.feature.home.planning.GoalsScreen
 import com.openmonetis.feature.home.planning.GoalsViewModel
+import com.openmonetis.feature.home.reports.CategoryTrendsReportScreen
+import com.openmonetis.feature.home.reports.CategoryTrendsReportViewModel
+import com.openmonetis.feature.home.reports.CommitmentsReportScreen
+import com.openmonetis.feature.home.reports.CommitmentsReportViewModel
+import com.openmonetis.feature.home.reports.InstallmentsReportScreen
+import com.openmonetis.feature.home.reports.InstallmentsReportViewModel
+import com.openmonetis.feature.home.reports.RecurringTransactionsReportScreen
+import com.openmonetis.feature.home.reports.RecurringTransactionsReportViewModel
 import com.openmonetis.feature.home.sheets.TransactionDetailSheetContent
 import com.openmonetis.feature.home.tabs.DashboardTab
 import com.openmonetis.feature.home.tabs.InboxTab
@@ -337,6 +345,10 @@ fun MainShellScreen(
         MainTab.BUDGETS -> "Orçamentos"
         MainTab.GOALS -> "Metas"
         MainTab.DEBTS -> "Dívidas"
+        MainTab.INSTALLMENTS_REPORT -> "Despesas parceladas"
+        MainTab.RECURRING_REPORT -> "Despesas recorrentes"
+        MainTab.COMMITMENTS_REPORT -> "Compromissos futuros"
+        MainTab.CATEGORY_TRENDS_REPORT -> "Evolução por categoria"
     }
 
     val activeShortcutOption = remember(uiState.mobileShortcut) {
@@ -401,6 +413,10 @@ fun MainShellScreen(
         MainTab.GOALS -> if (activeShortcutOption == DockShortcutChoice.GOALS) DockSlot.SHORTCUT else DockSlot.MENU
         MainTab.TAGS,
         MainTab.DEBTS,
+        MainTab.INSTALLMENTS_REPORT,
+        MainTab.RECURRING_REPORT,
+        MainTab.COMMITMENTS_REPORT,
+        MainTab.CATEGORY_TRENDS_REPORT,
         -> DockSlot.MENU
     }
 
@@ -648,6 +664,10 @@ fun MainShellScreen(
                                     onOpenBudgets = { viewModel.selectTab(MainTab.BUDGETS) },
                                     onOpenGoals = { viewModel.selectTab(MainTab.GOALS) },
                                     onOpenDebts = { viewModel.selectTab(MainTab.DEBTS) },
+                                    onOpenInstallmentsReport = { viewModel.selectTab(MainTab.INSTALLMENTS_REPORT) },
+                                    onOpenRecurringReport = { viewModel.selectTab(MainTab.RECURRING_REPORT) },
+                                    onOpenCommitmentsReport = { viewModel.selectTab(MainTab.COMMITMENTS_REPORT) },
+                                    onOpenCategoryTrendsReport = { viewModel.selectTab(MainTab.CATEGORY_TRENDS_REPORT) },
                                     onOpenPeople = { viewModel.selectTab(MainTab.PEOPLE) },
                                     onOpenCategories = { viewModel.selectTab(MainTab.CATEGORIES) },
                                     onOpenTags = { viewModel.selectTab(MainTab.TAGS) },
@@ -768,6 +788,47 @@ fun MainShellScreen(
                                     onBack = viewModel::navigateBackFromTab,
                                     extraBottomPadding = 76.dp,
                                     showBackButton = true,
+                                )
+                            }
+
+                            MainTab.INSTALLMENTS_REPORT -> {
+                                val installmentsVm: InstallmentsReportViewModel = koinViewModel()
+                                InstallmentsReportScreen(
+                                    viewModel = installmentsVm,
+                                    hideValues = uiState.hideValues,
+                                    onBack = viewModel::navigateBackFromTab,
+                                    extraBottomPadding = 84.dp,
+                                )
+                            }
+
+                            MainTab.RECURRING_REPORT -> {
+                                val recurringVm: RecurringTransactionsReportViewModel = koinViewModel()
+                                RecurringTransactionsReportScreen(
+                                    viewModel = recurringVm,
+                                    hideValues = uiState.hideValues,
+                                    onBack = viewModel::navigateBackFromTab,
+                                    extraBottomPadding = 84.dp,
+                                )
+                            }
+
+                            MainTab.COMMITMENTS_REPORT -> {
+                                val commitmentsVm: CommitmentsReportViewModel = koinViewModel()
+                                CommitmentsReportScreen(
+                                    viewModel = commitmentsVm,
+                                    hideValues = uiState.hideValues,
+                                    onBack = viewModel::navigateBackFromTab,
+                                    extraBottomPadding = 84.dp,
+                                )
+                            }
+
+                            MainTab.CATEGORY_TRENDS_REPORT -> {
+                                val trendsVm: CategoryTrendsReportViewModel = koinViewModel()
+                                CategoryTrendsReportScreen(
+                                    viewModel = trendsVm,
+                                    hideValues = uiState.hideValues,
+                                    onBack = viewModel::navigateBackFromTab,
+                                    onOpenCategory = viewModel::openCategoryDetail,
+                                    extraBottomPadding = 84.dp,
                                 )
                             }
 

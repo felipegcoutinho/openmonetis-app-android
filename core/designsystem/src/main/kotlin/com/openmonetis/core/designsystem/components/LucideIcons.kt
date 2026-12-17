@@ -90,6 +90,14 @@ object LucideIcons {
         "rocket" to listOf("M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5", "M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09", "M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z", "M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"),
         "hourglass" to listOf("M5 22h14", "M5 2h14", "M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22", "M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"),
         "calendar-days" to listOf("M8 2v3", "M16 2v3", "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z", "M3 9h18", "M8 13h.01", "M12 13h.01", "M16 13h.01", "M8 17h.01", "M12 17h.01", "M16 17h.01"),
+        "file-chart-column" to listOf("M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z", "M14 2v5a1 1 0 0 0 1 1h5", "M8 18v-1", "M12 18v-6", "M16 18v-3"),
+        "arrow-up" to listOf("m5 12 7-7 7 7", "M12 19V5"),
+        "arrow-down" to listOf("M12 5v14", "m19 12-7 7-7-7"),
+        "minus" to listOf("M5 12h14"),
+        "chevron-down" to listOf("m6 9 6 6 6-6"),
+        "calendar-check" to listOf("M8 2v3", "M16 2v3", "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z", "M3 9h18", "m9 15 2 2 4-4"),
+        "gauge" to listOf("m12 14 4-4", "M3.34 19a10 10 0 1 1 17.32 0"),
+        "trending-down" to listOf("M16 17h6v-6", "m22 17-8.5-8.5-5 5L2 7"),
         "clock-3" to listOf("M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0", "M12 6v6h4"),
         "timer" to listOf("M10 2L14 2", "M12 14L15 11", "M4 14a8 8 0 1 0 16 0a8 8 0 1 0 -16 0"),
         "flame" to listOf("M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"),
@@ -292,6 +300,14 @@ object LucideIcons {
     val TrendingUp: ImageVector get() = require("trending-up")
     val CalendarDays: ImageVector get() = require("calendar-days")
     val CalendarClock: ImageVector get() = require("calendar-clock")
+    val CalendarCheck: ImageVector get() = require("calendar-check")
+    val FileChartColumn: ImageVector get() = require("file-chart-column")
+    val ArrowUp: ImageVector get() = require("arrow-up")
+    val ArrowDown: ImageVector get() = require("arrow-down")
+    val Minus: ImageVector get() = require("minus")
+    val ChevronDown: ImageVector get() = require("chevron-down")
+    val Gauge: ImageVector get() = require("gauge")
+    val TrendingDown: ImageVector get() = require("trending-down")
     val Pencil: ImageVector get() = require("pencil")
     val Plus: ImageVector get() = require("plus")
     val Eye: ImageVector get() = require("eye")

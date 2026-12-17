@@ -68,6 +68,10 @@ enum class MainTab {
     BUDGETS,
     GOALS,
     DEBTS,
+    INSTALLMENTS_REPORT,
+    RECURRING_REPORT,
+    COMMITMENTS_REPORT,
+    CATEGORY_TRENDS_REPORT,
 }
 
 val MainTab.isOrganizationDestination: Boolean
@@ -80,6 +84,10 @@ val MainTab.isOrganizationDestination: Boolean
         MainTab.BUDGETS,
         MainTab.GOALS,
         MainTab.DEBTS,
+        MainTab.INSTALLMENTS_REPORT,
+        MainTab.RECURRING_REPORT,
+        MainTab.COMMITMENTS_REPORT,
+        MainTab.CATEGORY_TRENDS_REPORT,
     )
 
 enum class TransactionSettlementFilter(val apiValue: String?, val label: String) {
@@ -395,6 +403,10 @@ class MainShellViewModel(
             MainTab.BUDGETS,
             MainTab.GOALS,
             MainTab.DEBTS,
+            MainTab.INSTALLMENTS_REPORT,
+            MainTab.RECURRING_REPORT,
+            MainTab.COMMITMENTS_REPORT,
+            MainTab.CATEGORY_TRENDS_REPORT,
             -> Unit
         }
     }
