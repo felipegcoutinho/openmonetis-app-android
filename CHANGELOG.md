@@ -7,6 +7,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-28
+
+As compras no cartão agora mostram em qual fatura vão entrar, com a opção de escolher outro mês. Os
+títulos e o fundo do Início passam a seguir o visual da versão web, e o Cloudflare Access ganha o
+logo da marca.
+
 ### Adicionado
 
 - Lançamentos: nas compras no cartão, o formulário mostra a fatura prevista pela data da compra e pelo fechamento, e permite escolher outro mês.
