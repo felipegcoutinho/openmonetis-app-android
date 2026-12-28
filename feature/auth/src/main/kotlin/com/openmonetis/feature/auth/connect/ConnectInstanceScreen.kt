@@ -30,7 +30,6 @@ import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.QrCodeScanner
-import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
@@ -52,6 +51,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.openmonetis.core.designsystem.components.CloudflareLogo
 import com.openmonetis.core.designsystem.components.BannerTone
 import com.openmonetis.core.designsystem.components.OpenMonetisLogoMark
 import com.openmonetis.core.designsystem.components.OpenMonetisPrimaryButton
@@ -201,12 +201,7 @@ fun ConnectInstanceScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Shield,
-                    contentDescription = null,
-                    tint = if (hasCfTokenDraft) colors.brandStrong else colors.mutedForeground,
-                    modifier = Modifier.size(18.dp),
-                )
+                CloudflareLogo()
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Cloudflare Access (opcional)",

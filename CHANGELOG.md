@@ -13,6 +13,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Alterado
 
+- Cloudflare Access: o logo da Cloudflare identifica a opção na conexão e nos Ajustes.
 - Geral: o título de cada tela usa a fonte Instrument Serif, a mesma da versão web.
 - Início: o fundo colorido do topo ganhou faixas onduladas com pontilhado, como na versão web.
 

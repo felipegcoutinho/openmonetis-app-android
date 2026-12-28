@@ -56,6 +56,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.openmonetis.core.designsystem.components.CloudflareGlyph
+import com.openmonetis.core.designsystem.components.CloudflareLogo
 import com.openmonetis.core.designsystem.components.BannerTone
 import com.openmonetis.core.designsystem.components.LucideIcons
 import com.openmonetis.core.designsystem.components.OpenMonetisBrandLogo
@@ -252,7 +254,7 @@ internal fun SettingsHubContent(
                     )
                     SettingsCardDivider()
                     SettingsHubRow(
-                        icon = LucideIcons.KeyRound,
+                        icon = CloudflareGlyph,
                         title = "Cloudflare Access",
                         subtitle = if (uiState.sessionSnapshot.cloudflareAccessConfigured) {
                             val preview = uiState.sessionSnapshot.cloudflareAccessClientIdPreview
@@ -325,11 +327,17 @@ internal fun SettingsHubContent(
                     .padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Text(
-                    text = "Cloudflare Access",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                    color = colors.foreground,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    CloudflareLogo(width = 44.dp)
+                    Text(
+                        text = "Cloudflare Access",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.foreground,
+                    )
+                }
                 Text(
                     text = "Configure um Service Token do Cloudflare Zero Trust para enviar os headers CF-Access apenas para ${instance?.displayHost ?: "sua instância"}.",
                     style = MaterialTheme.typography.bodySmall,
