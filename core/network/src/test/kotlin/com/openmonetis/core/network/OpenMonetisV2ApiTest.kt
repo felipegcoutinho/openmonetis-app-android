@@ -24,6 +24,28 @@ import org.junit.Test
 class OpenMonetisV2ApiTest {
 
     @Test
+    fun `fetchCardInvoicePeriod asks the API for the invoice of a purchase date`() = runTest {
+        val engine = MockEngine { request ->
+            assertEquals(HttpMethod.Get, request.method)
+            assertEquals("/api/v1/cards/card-1/invoice-period", request.url.encodedPath)
+            assertEquals("2026-12-28", request.url.parameters["purchaseDate"])
+            respond(
+                content = """{"data":{"period":"2027-01"},"error":null}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+            )
+        }
+        val client = OpenMonetisApiClient(OpenMonetisHttpClientFactory.create("test", engine = engine))
+        val result = client.fetchCardInvoicePeriod(
+            baseUrl = "https://financas.exemplo.com",
+            sessionToken = "tok",
+            cardId = "card-1",
+            purchaseDate = "2026-12-28",
+        )
+        assertEquals("2027-01", (result as AppResult.Success).data)
+    }
+
+    @Test
     fun `updateTransaction sends PATCH with scope query param`() = runTest {
         val engine = MockEngine { request ->
             assertEquals(HttpMethod.Patch, request.method)

@@ -107,6 +107,11 @@ internal data class InstallmentOptionsResponseDto(
 )
 
 @Serializable
+internal data class CardInvoicePeriodDto(
+    val period: String,
+)
+
+@Serializable
 internal data class PrepareAttachmentRequest(
     val transactionId: String,
     val fileName: String,
@@ -266,6 +271,24 @@ suspend fun OpenMonetisApiClient.fetchInstallmentPreview(
         response.bodyAsText(),
     )
     AppResult.Success(envelope.data.options.map { it.toDomain() })
+}
+
+/** Invoice (`YYYY-MM`) the API assigns to a purchase, from its date and the card closing rule. */
+suspend fun OpenMonetisApiClient.fetchCardInvoicePeriod(
+    baseUrl: String,
+    sessionToken: String,
+    cardId: String,
+    purchaseDate: String,
+): AppResult<String> = executeSafely {
+    val response = httpClient.get("${baseUrl.trimEnd('/')}/api/v1/cards/$cardId/invoice-period") {
+        withBearerToken(sessionToken)
+        parameter("purchaseDate", purchaseDate)
+    }
+    if (!response.status.isSuccess()) return@executeSafely AppResult.Failure(mapHttpFailure(response))
+    val envelope = OpenMonetisJson.decodeFromString<ApiSuccessEnvelope<CardInvoicePeriodDto>>(
+        response.bodyAsText(),
+    )
+    AppResult.Success(envelope.data.period)
 }
 
 suspend fun OpenMonetisApiClient.createTransaction(

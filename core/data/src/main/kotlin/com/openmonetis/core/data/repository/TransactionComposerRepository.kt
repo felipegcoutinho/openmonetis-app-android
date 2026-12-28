@@ -26,6 +26,7 @@ import com.openmonetis.core.network.confirmInboxItem
 import com.openmonetis.core.network.createTag
 import com.openmonetis.core.network.createTransaction
 import com.openmonetis.core.network.fetchAccounts
+import com.openmonetis.core.network.fetchCardInvoicePeriod
 import com.openmonetis.core.network.fetchCards
 import com.openmonetis.core.network.fetchCategories
 import com.openmonetis.core.network.fetchEstablishmentLogo
@@ -200,6 +201,12 @@ class TransactionComposerRepository(
         if (amount <= 0.0) return emptyList()
         return (apiClient.fetchInstallmentPreview(baseUrl, token, amount) as? AppResult.Success)?.data
             ?: emptyList()
+    }
+
+    /** Null when offline or on failure: the API still computes the invoice when the entry is saved. */
+    suspend fun quoteInvoicePeriod(cardId: String, purchaseDate: String): String? {
+        val (baseUrl, token) = credentials() ?: return null
+        return (apiClient.fetchCardInvoicePeriod(baseUrl, token, cardId, purchaseDate) as? AppResult.Success)?.data
     }
 
     suspend fun submitTransaction(

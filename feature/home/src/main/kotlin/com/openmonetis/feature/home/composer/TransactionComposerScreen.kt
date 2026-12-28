@@ -158,6 +158,7 @@ fun TransactionComposerScreen(
     var newTagName by remember { mutableStateOf("") }
     var showDiscardDialog by remember { mutableStateOf(false) }
     var showCategorySheet by remember { mutableStateOf(false) }
+    var showInvoiceSheet by remember { mutableStateOf(false) }
 
     // Closing (X or system back) never throws typed data away silently.
     val requestClose: () -> Unit = {
@@ -813,6 +814,21 @@ fun TransactionComposerScreen(
                             }
                             ComposerFieldError(uiState.fieldErrors[ComposerField.CARD])
                         }
+                        if (uiState.canChooseInvoice && uiState.selectedCardId != null) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ComposerInvoiceField(
+                                    title = when {
+                                        uiState.condition != ComposerCondition.INSTALLMENT -> "Fatura"
+                                        isEditing -> "Fatura desta parcela"
+                                        else -> "Fatura da 1ª parcela"
+                                    },
+                                    invoice = uiState.invoice,
+                                    isLoadingQuote = uiState.isLoadingInvoiceQuote,
+                                    onClick = { showInvoiceSheet = true },
+                                )
+                                ComposerFieldError(uiState.fieldErrors[ComposerField.INVOICE])
+                            }
+                        }
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             ComposerSectionTitle("Conta")
@@ -1223,6 +1239,18 @@ fun TransactionComposerScreen(
                     Text("Continuar editando", color = colors.foreground)
                 }
             },
+        )
+    }
+
+    if (showInvoiceSheet) {
+        ComposerInvoiceSheet(
+            invoice = uiState.invoice,
+            fallbackPeriod = uiState.purchaseDate.take(7),
+            onSelect = { period ->
+                viewModel.onInvoicePeriodSelected(period)
+                showInvoiceSheet = false
+            },
+            onDismiss = { showInvoiceSheet = false },
         )
     }
 

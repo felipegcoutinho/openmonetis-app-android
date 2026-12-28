@@ -7,6 +7,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Unreleased]
 
+### Adicionado
+
+- Lançamentos: nas compras no cartão, o formulário mostra a fatura prevista pela data da compra e pelo fechamento, e permite escolher outro mês.
+
 ## [1.3.0] - 2026-12-17
 
 Quatro novos relatórios no Menu (Evolução por categoria, Compromissos futuros, Despesas parceladas e

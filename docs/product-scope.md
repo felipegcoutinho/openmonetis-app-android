@@ -24,6 +24,7 @@ Documento de referência consolidado a partir do planejamento inicial com o repo
 
 ### 3. Formulário unificado (Novo lançamento + Confirmação do Inbox)
 - Despesa, receita e transferência; à vista, parcelado (`GET /transactions/installments/preview`) e recorrente básico.
+- Compra no cartão mostra a fatura prevista (`GET /cards/{id}/invoice-period`) e permite escolher outro mês; o cálculo é sempre da API.
 - **Divisão entre pessoas (`splits`)** usando as pessoas da conta.
 - **Tags e Estabelecimentos** com autocomplete a partir do cache local e criação rápida inline quando necessário.
 - **Anexos:** câmera (conversão para JPEG/WebP quando necessário), galeria e **Share Intent do Android** (receber comprovante PDF/imagem compartilhado direto do app do banco).

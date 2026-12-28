@@ -20,6 +20,7 @@ import com.openmonetis.core.model.InboxItem
 import com.openmonetis.core.model.InboxRuleSuggestion
 import com.openmonetis.core.model.InboxSourceMatcher
 import com.openmonetis.core.model.InstallmentOption
+import com.openmonetis.core.model.InvoicePeriodChoice
 import com.openmonetis.core.model.PendingLocalAttachment
 import com.openmonetis.core.model.TransactionActionScope
 import com.openmonetis.core.model.TransactionItem
@@ -63,7 +64,7 @@ enum class ComposerPaymentMethod(val apiValue: String, val label: String) {
 }
 
 /** Fields that can carry an inline validation error (shown next to the field, not only at the end). */
-enum class ComposerField { AMOUNT, NAME, CATEGORY, ACCOUNT, CARD, TRANSFER_ACCOUNTS, SPLIT }
+enum class ComposerField { AMOUNT, NAME, CATEGORY, ACCOUNT, CARD, INVOICE, TRANSFER_ACCOUNTS, SPLIT }
 
 enum class ComposerRecurrenceFrequency(val apiValue: String, val label: String) {
     MONTHLY("monthly", "Mensal"),
@@ -98,6 +99,10 @@ data class TransactionComposerUiState(
     val selectedTagIds: Set<String> = emptySet(),
     val isSettled: Boolean = true,
     val note: String = "",
+
+    // Invoice of a credit card purchase
+    val invoice: InvoicePeriodChoice = InvoicePeriodChoice(),
+    val isLoadingInvoiceQuote: Boolean = false,
 
     // Installment & Recurrence
     val installmentOptions: List<InstallmentOption> = emptyList(),
@@ -135,6 +140,12 @@ data class TransactionComposerUiState(
     /** Categories this user picked most in the last two months (cache only), most used first. */
     val recentCategoryIds: List<String> = emptyList(),
 ) {
+    /** As on the web: recurring rules have no invoice of their own, each occurrence gets one. */
+    val canChooseInvoice: Boolean
+        get() = type != ComposerType.TRANSFER &&
+            paymentMethod == ComposerPaymentMethod.CREDIT_CARD &&
+            condition != ComposerCondition.RECURRING
+
     val parsedAmount: Double?
         get() = amountInput
             .replace("R$", "")
@@ -164,6 +175,10 @@ class TransactionComposerViewModel(
 
     private var installmentJob: Job? = null
     private var establishmentSearchJob: Job? = null
+    private var invoiceQuoteJob: Job? = null
+
+    /** Card and purchase date of the last invoice quote asked to the API. */
+    private var invoiceQuoteKey: Pair<String, String>? = null
 
     /** Cached transactions of this and last month: used only to suggest, never to compute. */
     private var recentHistory: List<TransactionItem> = emptyList()
@@ -179,6 +194,7 @@ class TransactionComposerViewModel(
             now.name.trim() != start.name.trim() ||
             now.note.trim() != start.note.trim() ||
             now.selectedTagIds != start.selectedTagIds ||
+            now.invoice.selected != start.invoice.selected ||
             now.attachments.size != start.attachments.size ||
             now.splitDrafts != start.splitDrafts ||
             (now.isCategoryTouched && now.selectedCategoryId != start.selectedCategoryId)
@@ -278,6 +294,7 @@ class TransactionComposerViewModel(
             else -> ComposerPaymentMethod.PIX
         }
 
+        resetInvoiceQuote()
         _uiState.value = TransactionComposerUiState(
             inboxItemId = inboxItem?.id,
             inboxSourceLabel = inboxItem?.sourceAppName,
@@ -333,6 +350,12 @@ class TransactionComposerViewModel(
             emptyList()
         }
 
+        // A card purchase starts on the invoice it is already in, which may have been picked by hand.
+        val currentInvoice = transaction.period.takeIf {
+            paymentMethod == ComposerPaymentMethod.CREDIT_CARD && condition != ComposerCondition.RECURRING
+        }
+
+        resetInvoiceQuote()
         _uiState.value = TransactionComposerUiState(
             editingRecordId = recordId,
             supportsSeriesScope = transaction.supportsSeriesScope,
@@ -352,6 +375,7 @@ class TransactionComposerViewModel(
             selectedTagIds = transaction.tagIds.toSet(),
             isSettled = transaction.isSettled ?: true,
             note = transaction.note.orEmpty(),
+            invoice = InvoicePeriodChoice(selected = currentInvoice, original = currentInvoice),
             selectedInstallmentCount = (transaction.installmentCount ?: 2).coerceIn(2, 48),
             recurrenceFrequency = frequency,
             isSplitEnabled = splitDrafts.size >= 2,
@@ -488,6 +512,54 @@ class TransactionComposerViewModel(
                 selectedCategoryId = resolvedCategoryId,
             )
         }
+        refreshInvoiceQuote()
+    }
+
+    private fun resetInvoiceQuote() {
+        invoiceQuoteJob?.cancel()
+        invoiceQuoteKey = null
+    }
+
+    /**
+     * Asks the API which invoice the purchase falls in. Closing day and closing rules live in the
+     * API, so the app only shows the answer.
+     */
+    private fun refreshInvoiceQuote() {
+        val state = _uiState.value
+        val cardId = state.selectedCardId
+        if (!state.canChooseInvoice || cardId == null) return
+        val key = cardId to state.purchaseDate
+        val isCurrent = state.invoice.quoted != null || state.isLoadingInvoiceQuote
+        if (key == invoiceQuoteKey && isCurrent) return
+
+        invoiceQuoteJob?.cancel()
+        invoiceQuoteKey = key
+        _uiState.update {
+            it.copy(invoice = it.invoice.copy(quoted = null), isLoadingInvoiceQuote = true)
+        }
+        invoiceQuoteJob = viewModelScope.launch {
+            val period = composerRepository.quoteInvoicePeriod(cardId, key.second)
+            if (invoiceQuoteKey != key) return@launch
+            _uiState.update {
+                it.copy(
+                    invoice = it.invoice.copy(quoted = period),
+                    isLoadingInvoiceQuote = false,
+                    fieldErrors = if (period != null) it.fieldErrors - ComposerField.INVOICE else it.fieldErrors,
+                )
+            }
+        }
+    }
+
+    /** Null goes back to the automatic invoice. */
+    fun onInvoicePeriodSelected(period: String?) {
+        _uiState.update {
+            it.copy(
+                invoice = it.invoice.copy(selected = period),
+                errorMessage = null,
+                fieldErrors = it.fieldErrors - ComposerField.INVOICE,
+            )
+        }
+        refreshInvoiceQuote()
     }
 
     fun onTypeSelected(type: ComposerType) {
@@ -528,6 +600,7 @@ class TransactionComposerViewModel(
         if (condition == ComposerCondition.INSTALLMENT) {
             triggerInstallmentPreview()
         }
+        refreshInvoiceQuote()
     }
 
     fun onPaymentMethodSelected(method: ComposerPaymentMethod) {
@@ -535,9 +608,10 @@ class TransactionComposerViewModel(
             it.copy(
                 paymentMethod = method,
                 errorMessage = null,
-                fieldErrors = it.fieldErrors - ComposerField.ACCOUNT - ComposerField.CARD,
+                fieldErrors = it.fieldErrors - ComposerField.ACCOUNT - ComposerField.CARD - ComposerField.INVOICE,
             )
         }
+        refreshInvoiceQuote()
     }
 
     fun onNameChanged(value: String) {
@@ -641,6 +715,7 @@ class TransactionComposerViewModel(
 
     fun onDateSelected(isoDate: String) {
         _uiState.update { it.copy(purchaseDate = isoDate, errorMessage = null) }
+        refreshInvoiceQuote()
     }
 
     fun onAccountSelected(accountId: String) {
@@ -648,7 +723,17 @@ class TransactionComposerViewModel(
     }
 
     fun onCardSelected(cardId: String) {
-        _uiState.update { it.copy(selectedCardId = cardId, errorMessage = null, fieldErrors = it.fieldErrors - ComposerField.CARD) }
+        if (cardId == _uiState.value.selectedCardId) return
+        // Each card closes on its own day, so a month picked for another card no longer applies.
+        _uiState.update {
+            it.copy(
+                selectedCardId = cardId,
+                invoice = it.invoice.copy(selected = null),
+                errorMessage = null,
+                fieldErrors = it.fieldErrors - ComposerField.CARD - ComposerField.INVOICE,
+            )
+        }
+        refreshInvoiceQuote()
     }
 
     fun swapTransferAccounts() {
@@ -828,6 +913,9 @@ class TransactionComposerViewModel(
             }
         } else if (isCreditCard && state.selectedCardId == null) {
             errors[ComposerField.CARD] = "Selecione um cartão."
+        } else if (state.editingRecordId != null && state.canChooseInvoice && state.invoice.effective == null) {
+            // Without it the API would silently keep the invoice of the previous card.
+            errors[ComposerField.INVOICE] = "Selecione a fatura."
         } else if (!isCreditCard && state.selectedAccountId == null) {
             errors[ComposerField.ACCOUNT] = "Selecione uma conta."
         }
@@ -874,6 +962,7 @@ class TransactionComposerViewModel(
                 name = name,
                 amount = roundedAmount,
                 purchaseDate = state.purchaseDate,
+                invoicePeriod = if (state.canChooseInvoice) state.invoice.periodForUpdate() else null,
                 personId = personId,
                 accountId = if (!isTransfer && !isCreditCard) state.selectedAccountId else null,
                 cardId = if (isCreditCard) state.selectedCardId else null,
@@ -934,6 +1023,7 @@ class TransactionComposerViewModel(
             name = name,
             amount = roundedAmount,
             purchaseDate = state.purchaseDate,
+            invoicePeriod = if (state.canChooseInvoice) state.invoice.periodForCreate() else null,
             personId = personId,
             accountId = if (!isTransfer && !isCreditCard) state.selectedAccountId else null,
             cardId = if (isCreditCard) state.selectedCardId else null,

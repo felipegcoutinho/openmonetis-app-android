@@ -80,6 +80,7 @@ object UserMessageMapper {
             UrlValidationError.HTTPS_REQUIRED.name -> mapUrlValidationError(UrlValidationError.HTTPS_REQUIRED)
             UrlValidationError.CLEARTEXT_HOST_NOT_ALLOWED.name ->
                 mapUrlValidationError(UrlValidationError.CLEARTEXT_HOST_NOT_ALLOWED)
+            "INVOICE_ALREADY_PAID" -> "A fatura selecionada já foi paga. Escolha outra fatura."
             else -> when (error.statusCode) {
                 403 -> "Esta ação não está permitida nesta instância."
                 404 -> "Endpoint não encontrado. Verifique se o servidor está na versão ${com.openmonetis.core.model.MIN_SUPPORTED_SERVER_VERSION} ou superior."
