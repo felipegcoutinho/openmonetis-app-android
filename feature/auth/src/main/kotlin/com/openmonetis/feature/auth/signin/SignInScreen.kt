@@ -67,6 +67,7 @@ import com.openmonetis.core.designsystem.components.OpenMonetisStatusBanner
 import com.openmonetis.core.designsystem.components.OpenMonetisTextField
 import com.openmonetis.core.designsystem.theme.OpenMonetisRadii
 import com.openmonetis.core.designsystem.theme.OpenMonetisTheme
+import com.openmonetis.core.designsystem.theme.pageTitleLarge
 import com.openmonetis.core.designsystem.theme.asTabularMono
 import com.openmonetis.feature.auth.PAIRING_HINT
 
@@ -153,7 +154,7 @@ fun SignInScreen(
 
         Text(
             text = "Entrar",
-            style = MaterialTheme.typography.displaySmall,
+            style = MaterialTheme.typography.pageTitleLarge,
             color = colors.foreground,
         )
         Spacer(modifier = Modifier.height(6.dp))

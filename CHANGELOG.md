@@ -11,6 +11,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 - Lançamentos: nas compras no cartão, o formulário mostra a fatura prevista pela data da compra e pelo fechamento, e permite escolher outro mês.
 
+### Alterado
+
+- Geral: o título de cada tela usa a fonte Instrument Serif, a mesma da versão web.
+- Início: o fundo colorido do topo ganhou faixas onduladas com pontilhado, como na versão web.
+
 ## [1.3.0] - 2026-12-17
 
 Quatro novos relatórios no Menu (Evolução por categoria, Compromissos futuros, Despesas parceladas e

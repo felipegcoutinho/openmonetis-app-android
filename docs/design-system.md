@@ -14,7 +14,10 @@ Na v0.1, o aplicativo adota exclusivamente o tema oficial **`openmonetis`** (cla
 - **Tema escuro (`openmonetis-dark`):**
   - Superfícies escuras aquecidas (baixo chroma no matiz quente), subindo em luminosidade conforme a elevação — nunca preto puro `#000000` chapado.
   - **Exceção opcional — Preto AMOLED (`OpenMonetisAmoledColors`):** preferência local do aparelho (não sincronizada com `/preferences`) que usa canvas `#000000` mantendo superfícies levemente elevadas para preservar a hierarquia; cores de marca e semânticas não mudam.
-  - **Atmosfera do Hero (`dashboardAtmosphereBackground`):** azul noturno (`heroAtmosphereTint` = `#257DDF`, equivalente ao `--palette-blue` do web) com gradiente vertical suave + brilho elíptico superior (`ellipse 72% 62% at 50% -20%`) e granulação reduzida, evitando tons amarronzados em baixa luminância.
+  - **Atmosfera do Hero:** azul noturno (`heroAtmosphereTint` = `#257DDF`, equivalente ao `--palette-blue` do web) a 30% de opacidade, evitando tons amarronzados em baixa luminância.
+- **Atmosfera do Hero (`dashboardAtmosphereBackground`):** a mesma `.dashboard-atmosphere` do web: faixas onduladas de cor chapada que se dissolvem uma na outra por um pontilhado regular, como uma impressão em retícula. A cor é sólida atrás da barra superior e as faixas terminam `336.dp` abaixo dela.
+  - No claro, usa a marca (`heroAtmosphereTint`) e um tom mais pálido (`heroAtmosphereOuter`, 60% da marca sobre o fundo em Oklab).
+  - O desenho vem de duas máscaras PNG em `core/designsystem/src/main/res/drawable-nodpi/`, cópias das geradas no web por `scripts/generate-dashboard-atmosphere.mjs`. Para mudar as ondas, gere lá e copie os arquivos.
 - **Semântica financeira fixa:**
   - Receitas em `success` (verde), despesas em `destructive` (vermelho), alertas em `warning`, informativos em `info`, simulações/quitação em `teal`, marca em `brand` / `brandStrong`.
   - Contraste mínimo garantido (WCAG 2.2): `4.5:1` para texto e `3:1` para elementos gráficos.
@@ -27,9 +30,10 @@ Na v0.1, o aplicativo adota exclusivamente o tema oficial **`openmonetis`** (cla
 
 ## 2. Tipografia e Linguagem Nativa Mobile
 
-- **UI e títulos:** **Geist** (embarcada em `res/font/`).
+- **Título de cada tela:** **Instrument Serif** (licença OFL, embarcada em `res/font/`), pelos estilos `MaterialTheme.typography.pageTitle` (barra superior, `26.sp`) e `pageTitleLarge` (conexão, login, bloqueio e abertura, `40.sp`). Tem só o peso Regular: nunca aplicar negrito. Equivale ao `page-title` do web.
+- **UI, cabeçalhos de seção, sheets e valores:** **Geist** (embarcada em `res/font/`).
 - **Escala mobile generosa (nunca escala web/PWA):**
-  - Títulos principais de tela: `28–34.sp` Bold (`displaySmall` / `headlineMedium`).
+  - Títulos principais de tela: `pageTitle` / `pageTitleLarge`; destaques e valores grandes: `28–34.sp` Bold (`displaySmall` / `headlineMedium`).
   - Cabeçalhos de seção e nomes: `18–22.sp` SemiBold.
   - Corpo e inputs: `16–17.sp`; rótulos de botão/segmento: `16.sp` SemiBold; textos secundários: mínimo `14.sp` (evitar microtextos `11–12.sp`).
 - **Ergonomia e microcopy nativa:**

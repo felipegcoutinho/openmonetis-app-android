@@ -6,6 +6,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 
 @Immutable
 data class OpenMonetisColors(
@@ -39,6 +40,7 @@ data class OpenMonetisColors(
     val chartBalance: Color,
     val budgetRuleWants: Color,
     val heroAtmosphereTint: Color,
+    val heroAtmosphereOuter: Color,
 )
 
 /**
@@ -75,6 +77,8 @@ val OpenMonetisLightColors = OpenMonetisColors(
     chartBalance = Color(0xFF257DDF),
     budgetRuleWants = Color(0xFFB72C94),
     heroAtmosphereTint = Color(0xFFFC941D),
+    // Web `color-mix(in oklab, var(--brand) 60%, var(--background))`; `lerp` also mixes in Oklab.
+    heroAtmosphereOuter = lerp(Color(0xFFF6F4F1), Color(0xFFFC941D), 0.6f),
 )
 
 /**
@@ -112,6 +116,7 @@ val OpenMonetisDarkColors = OpenMonetisColors(
     budgetRuleWants = Color(0xFFE68ED0),
     // Matches web `.dark[data-palette="openmonetis-dark"] .dashboard-atmosphere` (`--palette-blue`)
     heroAtmosphereTint = Color(0xFF257DDF),
+    heroAtmosphereOuter = Color(0xFF257DDF),
 )
 
 /**

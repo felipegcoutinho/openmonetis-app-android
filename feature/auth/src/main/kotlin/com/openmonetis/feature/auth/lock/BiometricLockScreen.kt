@@ -37,6 +37,7 @@ import com.openmonetis.core.designsystem.components.OpenMonetisLogoMark
 import com.openmonetis.core.designsystem.components.OpenMonetisPrimaryButton
 import com.openmonetis.core.designsystem.components.OpenMonetisStatusBanner
 import com.openmonetis.core.designsystem.theme.OpenMonetisTheme
+import com.openmonetis.core.designsystem.theme.pageTitleLarge
 
 @Composable
 fun BiometricLockScreen(
@@ -80,7 +81,7 @@ fun BiometricLockScreen(
         Spacer(modifier = Modifier.height(24.dp))
         Text(
             text = "OpenMonetis",
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.pageTitleLarge,
             color = colors.foreground,
             textAlign = TextAlign.Center,
         )

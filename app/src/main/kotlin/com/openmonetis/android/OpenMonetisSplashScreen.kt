@@ -36,12 +36,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.openmonetis.core.designsystem.components.OpenMonetisLogoGlyph
 import com.openmonetis.core.designsystem.components.OpenMonetisLogoPatternBackground
 import com.openmonetis.core.designsystem.theme.OpenMonetisTheme
+import com.openmonetis.core.designsystem.theme.pageTitleLarge
 import com.openmonetis.core.designsystem.theme.rememberPrefersReducedMotion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -227,10 +227,7 @@ internal fun OpenMonetisSplashScreen(
 
             Text(
                 text = "OpenMonetis",
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = (-0.5).sp,
-                ),
+                style = MaterialTheme.typography.pageTitleLarge,
                 color = colors.foreground,
                 modifier = Modifier.graphicsLayer {
                     alpha = titleAlpha.value

@@ -948,6 +948,8 @@ private fun DashboardPrimaryHeroCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .offset { IntOffset(animatedOffsetPx.roundToInt(), 0) }
+                    // Clears the dither that ends the solid band of the atmosphere.
+                    .padding(top = 12.dp)
                     .padding(horizontal = cardHorizontalPadding),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),

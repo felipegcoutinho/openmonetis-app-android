@@ -60,6 +60,7 @@ import com.openmonetis.core.designsystem.components.OpenMonetisStatusBanner
 import com.openmonetis.core.designsystem.components.OpenMonetisTextField
 import com.openmonetis.core.designsystem.theme.OpenMonetisRadii
 import com.openmonetis.core.designsystem.theme.OpenMonetisTheme
+import com.openmonetis.core.designsystem.theme.pageTitleLarge
 import com.openmonetis.feature.auth.PAIRING_HINT
 
 @Composable
@@ -107,7 +108,7 @@ fun ConnectInstanceScreen(
 
         Text(
             text = "OpenMonetis",
-            style = MaterialTheme.typography.displaySmall,
+            style = MaterialTheme.typography.pageTitleLarge,
             color = colors.foreground,
         )
         Spacer(modifier = Modifier.height(6.dp))

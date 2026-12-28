@@ -92,6 +92,7 @@ import com.openmonetis.core.designsystem.components.OpenMonetisStatusBanner
 import com.openmonetis.core.designsystem.components.OpenMonetisTextField
 import com.openmonetis.core.designsystem.theme.OpenMonetisRadii
 import com.openmonetis.core.designsystem.theme.OpenMonetisTheme
+import com.openmonetis.core.designsystem.theme.pageTitleLarge
 import com.openmonetis.core.designsystem.theme.asTabularMono
 import java.util.concurrent.Executors
 
@@ -464,7 +465,7 @@ private fun PairingConfirmationContent(
 
         Text(
             text = "Conectar celular",
-            style = MaterialTheme.typography.displaySmall,
+            style = MaterialTheme.typography.pageTitleLarge,
             color = colors.foreground,
         )
         Spacer(modifier = Modifier.height(6.dp))
@@ -565,7 +566,7 @@ private fun CameraPermissionContent(
 
         Text(
             text = "Permitir câmera",
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.pageTitleLarge,
             color = colors.foreground,
         )
         Spacer(modifier = Modifier.height(8.dp))

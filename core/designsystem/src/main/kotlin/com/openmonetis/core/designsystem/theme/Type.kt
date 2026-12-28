@@ -7,6 +7,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.openmonetis.core.designsystem.R
 
@@ -56,6 +57,11 @@ val GeistMonoFontFamily = FontFamily(
         weight = FontWeight.Bold,
         variationSettings = FontVariation.Settings(FontVariation.weight(700)),
     ),
+)
+
+/** Single-weight serif, reserved for the one large title of each screen (web `page-title`). */
+val InstrumentSerifFontFamily = FontFamily(
+    Font(resId = R.font.instrument_serif_regular, weight = FontWeight.Normal),
 )
 
 /**
@@ -140,6 +146,28 @@ val OpenMonetisTypography = Typography(
         lineHeight = 16.sp,
     ),
 )
+
+private val PageTitleStyle = TextStyle(
+    fontFamily = InstrumentSerifFontFamily,
+    fontWeight = FontWeight.Normal,
+    fontSize = 26.sp,
+    lineHeight = 30.sp,
+    letterSpacing = (-0.01).em,
+)
+
+private val PageTitleLargeStyle = PageTitleStyle.copy(fontSize = 40.sp, lineHeight = 44.sp)
+
+/**
+ * Screen title in the top bar. The serif draws smaller than Geist at the same size, so it runs
+ * about 1.2x larger than the equivalent Geist title (web `--font-app-display-scale`).
+ * Never override its weight: the face only has Regular and a bold would be synthesized.
+ */
+val Typography.pageTitle: TextStyle
+    get() = PageTitleStyle
+
+/** Screen title set directly on the canvas (connection, sign-in, lock and splash). */
+val Typography.pageTitleLarge: TextStyle
+    get() = PageTitleLargeStyle
 
 fun TextStyle.asTabularMono(): TextStyle = copy(
     fontFamily = GeistFontFamily,

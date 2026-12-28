@@ -1,12 +1,5 @@
 package com.openmonetis.core.designsystem.components
 
-import android.graphics.Bitmap
-import android.graphics.BitmapShader
-import android.graphics.ComposeShader
-import android.graphics.LinearGradient
-import android.graphics.Matrix
-import android.graphics.PorterDuff
-import android.graphics.Shader
 import android.os.Build
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
@@ -60,32 +53,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlin.math.ceil
 import com.openmonetis.core.designsystem.theme.OpenMonetisMotion
 import com.openmonetis.core.designsystem.theme.OpenMonetisRadii
 import com.openmonetis.core.designsystem.theme.OpenMonetisTheme
+import com.openmonetis.core.designsystem.theme.pageTitle
 import com.openmonetis.core.designsystem.theme.rememberPrefersReducedMotion
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
@@ -445,9 +428,10 @@ fun OpenMonetisGlassTopBar(
                 if (title.isNotBlank()) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.pageTitle,
                         color = colors.foreground,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 if (!subtitle.isNullOrBlank()) {
@@ -579,158 +563,6 @@ fun OpenMonetisLogoPatternBackground(
             }
         },
     )
-}
-
-private object DashboardAtmosphereAssets {
-    const val GrainTileSize = 200
-
-    /**
-     * Soft stippled grain matching web `.dashboard-atmosphere::after`: white specks whose alpha is
-     * `clamp(3.2 * noise - 1.5)`, so only the brightest noise pixels survive. The noise is a
-     * low-variance (averaged) value noise, close to the `feTurbulence` fractal distribution.
-     */
-    val grainTileBitmap: Bitmap by lazy {
-        val size = GrainTileSize
-        val pixels = IntArray(size * size)
-        var state = 0x6D2B79F5
-        fun next(): Float {
-            state = state xor (state shl 13)
-            state = state xor (state ushr 17)
-            state = state xor (state shl 5)
-            return (state and 0xFFFF) / 65535f
-        }
-        for (i in pixels.indices) {
-            val noise = (next() + next() + next()) / 3f
-            val alpha = ((3.2f * noise - 1.5f).coerceIn(0f, 1f) * 255f).toInt()
-            pixels[i] = (alpha shl 24) or 0x00FFFFFF
-        }
-        Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
-    }
-}
-
-/** Height of the web navbar (`--navbar-height: 3.5rem`): the light wash stays solid behind it. */
-private val AtmosphereSolidBase = 56.dp
-
-/** Web atmosphere height on mobile: `navbar + safe-top + 22rem`. */
-private val AtmosphereExtraHeight = 352.dp
-
-/**
- * Recreates the web `.dashboard-atmosphere` background with zero per-frame saveLayer allocations:
- * - Light mode: solid brand behind the top bar (`--atmosphere-solid`), then a quick fade that keeps
- *   its saturation (60% → 22% → 7% → transparent at fixed distances, not percentages).
- * - Dark mode: nocturnal midnight-blue atmosphere (`--palette-blue`) combining a vertical wash and
- *   a top-center elliptical radial glow (`ellipse 72% 62% at 50% -20%`).
- * - Both: soft stippled white grain blended with `soft-light` (0.45 light / 0.14 dark), masked so
- *   it fades out with the wash (solid until 38%, gone at 90% of the atmosphere height).
- */
-@Composable
-fun Modifier.dashboardAtmosphereBackground(): Modifier {
-    val colors = OpenMonetisTheme.colors
-    val density = LocalDensity.current
-    val statusBarTopPx = WindowInsets.statusBars.getTop(density).toFloat()
-    return this.drawWithCache {
-        val w = size.width.coerceAtLeast(1f)
-        val solidPx = statusBarTopPx + AtmosphereSolidBase.toPx()
-        // The atmosphere keeps the web's fixed height regardless of how tall the hero content is.
-        val atmosphereHeight = solidPx + AtmosphereExtraHeight.toPx()
-        val tint = colors.heroAtmosphereTint
-        val isDark = colors.isDark
-
-        val baseVerticalBrush = if (isDark) {
-            Brush.verticalGradient(
-                0.00f to tint.copy(alpha = 0.22f),
-                0.26f to tint.copy(alpha = 0.13f),
-                0.58f to tint.copy(alpha = 0.04f),
-                1.00f to Color.Transparent,
-                startY = 0f,
-                endY = atmosphereHeight,
-            )
-        } else {
-            val washEnd = solidPx + 304.dp.toPx() // solid + 19rem
-            fun stop(px: Float) = (px / washEnd).coerceIn(0f, 1f)
-            Brush.verticalGradient(
-                0f to tint,
-                stop(solidPx - 16.dp.toPx()) to tint,
-                stop(solidPx + 64.dp.toPx()) to tint.copy(alpha = 0.60f),
-                stop(solidPx + 160.dp.toPx()) to tint.copy(alpha = 0.22f),
-                stop(solidPx + 240.dp.toPx()) to tint.copy(alpha = 0.07f),
-                1f to Color.Transparent,
-                startY = 0f,
-                endY = washEnd,
-            )
-        }
-
-        val glowCenter = Offset(w * 0.50f, -atmosphereHeight * 0.20f)
-        val glowRadiusX = (w * 0.72f).coerceAtLeast(1f)
-        val glowRadiusY = (atmosphereHeight * 0.62f).coerceAtLeast(1f)
-        val glowScaleY = glowRadiusY / glowRadiusX
-        val darkRadialGlowBrush = if (isDark) {
-            Brush.radialGradient(
-                colorStops = arrayOf(
-                    0.00f to tint.copy(alpha = 0.16f),
-                    0.52f to tint.copy(alpha = 0.04f),
-                    0.78f to Color.Transparent,
-                    1.00f to Color.Transparent,
-                ),
-                center = glowCenter,
-                radius = glowRadiusX,
-            )
-        } else {
-            null
-        }
-
-        // Grain tile sized in dp (web: 200 css px), faded by a DST_IN gradient instead of a layer.
-        val grainScale = density.density
-        val grainBitmapShader = BitmapShader(
-            DashboardAtmosphereAssets.grainTileBitmap,
-            Shader.TileMode.REPEAT,
-            Shader.TileMode.REPEAT,
-        ).apply {
-            setLocalMatrix(Matrix().apply { setScale(grainScale, grainScale) })
-        }
-        val grainMaskShader = LinearGradient(
-            0f,
-            0f,
-            0f,
-            atmosphereHeight,
-            intArrayOf(android.graphics.Color.BLACK, android.graphics.Color.BLACK, android.graphics.Color.TRANSPARENT),
-            floatArrayOf(0f, 0.38f, 0.90f),
-            Shader.TileMode.CLAMP,
-        )
-        val grainBrush = ShaderBrush(
-            ComposeShader(grainBitmapShader, grainMaskShader, PorterDuff.Mode.DST_IN),
-        )
-        val grainHeight = atmosphereHeight * 0.90f
-        val supportsSoftLight = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-        val grainBlend = if (supportsSoftLight) BlendMode.Softlight else BlendMode.SrcOver
-        // Plain source-over white is much stronger than soft-light, so the fallback stays faint.
-        val grainAlpha = when {
-            supportsSoftLight -> if (isDark) 0.14f else 0.45f
-            else -> if (isDark) 0.04f else 0.10f
-        }
-
-        onDrawBehind {
-            drawRect(brush = baseVerticalBrush)
-            if (darkRadialGlowBrush != null) {
-                clipRect {
-                    scale(scaleX = 1f, scaleY = glowScaleY, pivot = glowCenter) {
-                        drawCircle(
-                            brush = darkRadialGlowBrush,
-                            radius = glowRadiusX,
-                            center = glowCenter,
-                        )
-                    }
-                }
-            }
-            drawRect(
-                brush = grainBrush,
-                topLeft = Offset.Zero,
-                size = Size(w, grainHeight.coerceAtMost(size.height)),
-                alpha = grainAlpha,
-                blendMode = grainBlend,
-            )
-        }
-    }
 }
 
 /**
